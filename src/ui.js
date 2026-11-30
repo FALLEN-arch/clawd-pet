@@ -10,7 +10,7 @@ import { perf } from './perf.js';
 import { closePhoto, photoIsOpen } from './photo.js';
 import { clamp, currentHour, damp, friendshipLevel, pick, rand, save, state, writeSave } from './state.js';
 import { onWeatherChange, setWeather, WEATHERS } from './weather.js';
-import { camera } from './world.js';
+import { applyQuality, camera } from './world.js';
 
 const $ = (id) => document.getElementById(id);
 const bubble = $('bubble');
@@ -24,6 +24,7 @@ const autoWeatherButton = $('autoWeather');
 const soundButton = $('soundBtn');
 const hapticsButton = $('hapticsBtn');
 const perfButton = $('perfBtn');
+const qualityButton = $('qualityBtn');
 const perfBox = $('perf');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
@@ -221,6 +222,11 @@ function syncPerfButton() {
   perfBox.classList.toggle('show', save.showPerf);
 }
 
+function syncQualityButton() {
+  qualityButton.textContent = save.quality === 'balanced' ? '🎨 Balanced' : '🎨 High';
+  qualityButton.classList.toggle('on', save.quality === 'balanced');
+}
+
 export function syncTimeControls() {
   autoTimeButton.classList.toggle('on', state.autoTime);
   autoTimeButton.textContent = state.autoTime ? '⏱ Auto' : '⏱ Manual';
@@ -339,6 +345,14 @@ export function initUI() {
     syncHapticsButton();
     persist();
     haptic(25);
+  });
+  syncQualityButton();
+  qualityButton.addEventListener('click', () => {
+    save.quality = save.quality === 'balanced' ? 'high' : 'balanced';
+    syncQualityButton();
+    applyQuality();
+    persist();
+    haptic(15);
   });
   syncPerfButton();
   perfButton.addEventListener('click', () => {
@@ -509,6 +523,6 @@ export function updateHud(dt, hour) {
 
   if (save.showPerf && state.time - perfTextAt > 0.4) {
     perfTextAt = state.time;
-    perfBox.textContent = `${perf.fps} fps · ${perf.ms.toFixed(1)} ms · ${perf.scale.toFixed(2)}x · ${perf.calls} calls`;
+    perfBox.textContent = `${perf.fps} fps · ${perf.ms.toFixed(1)} ms · ${perf.ratio.toFixed(2)}x · ${perf.calls} calls`;
   }
 }

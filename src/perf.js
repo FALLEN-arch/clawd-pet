@@ -1,18 +1,12 @@
-// Frame pacing and adaptive resolution.
+// Frame pacing and stats.
 //
-// The art does not change here: on phones we start below the capped device
-// pixel ratio and step the render scale up or down until frames fit the budget.
-// A 120 Hz panel is paced to ~60 fps; 144 Hz to ~72.
+// Resolution is a deliberate choice (High/Balanced in Settings), never an
+// automatic one: resizing the WebGL drawing buffer mid-session clears it for a
+// frame — which flashes the sky-blue page behind the canvas — and the automatic
+// version also visibly softened the picture while you were playing.
 export const coarse = matchMedia('(pointer: coarse)').matches;
 
-const BASE = Math.min(devicePixelRatio, 2);
-const MIN = 0.55;
-const MAX = 1;
-let scale = coarse ? 0.8 : 1;
-
-export const perf = { fps: 60, ms: 16.7, scale, calls: 0, tris: 0 };
-
-export const pixelRatio = () => BASE * scale;
+export const perf = { fps: 60, ms: 16.7, ratio: 1, calls: 0, tris: 0 };
 
 // Returns the seconds to advance the simulation by, or 0 to skip this display
 // frame. Deltas come from the display's own clock, so the first frames also
@@ -47,31 +41,10 @@ export function frameGate(time) {
   return dt;
 }
 
-let frames = 0;
-let spent = 0;
-let cooldown = 0;
-
 export function updatePerf(dt, renderer) {
-  frames++;
-  spent += dt;
   perf.fps = Math.round(1 / Math.max(dt, 0.001));
   perf.ms = dt * 1000;
+  perf.ratio = renderer.getPixelRatio();
   perf.calls = renderer.info.render.calls;
   perf.tris = renderer.info.render.triangles;
-  cooldown -= dt;
-  if (spent < 1.5 || cooldown > 0) return;
-
-  const average = spent / frames;
-  spent = 0;
-  frames = 0;
-  const before = scale;
-  if (average > 0.021 && scale > MIN) scale = Math.max(MIN, scale - 0.1);
-  else if (average < 0.0175 && scale < MAX) scale = Math.min(MAX, scale + 0.05);
-  if (scale === before) return;
-
-  // A resize clears the buffer for one frame; only pay it when it matters and
-  // then wait long enough for the new scale to show up in the average.
-  cooldown = 2.5;
-  renderer.setPixelRatio(pixelRatio());
-  perf.scale = scale;
 }

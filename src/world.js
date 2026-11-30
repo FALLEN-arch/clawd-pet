@@ -8,8 +8,8 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { coarse, pixelRatio } from './perf.js';
-import { rand, smoothstep, state } from './state.js';
+import { coarse } from './perf.js';
+import { rand, save, smoothstep, state } from './state.js';
 
 export const FLOOR_Y = 0.06;
 export const RUG_RADIUS = 4.2;
@@ -53,9 +53,19 @@ function createRenderer() {
   }
 }
 
+// High draws at the (capped) device pixel ratio; Balanced at 1.5x, which is
+// noticeably cheaper on phones and still crisp. Chosen in Settings, never
+// changed automatically.
+export const qualityDpr = () => Math.min(devicePixelRatio, save.quality === 'balanced' ? 1.5 : 2);
+
 export const renderer = createRenderer();
-renderer.setPixelRatio(pixelRatio());
+renderer.setPixelRatio(qualityDpr());
 renderer.setSize(innerWidth, innerHeight);
+
+export function applyQuality() {
+  renderer.setPixelRatio(qualityDpr());
+  renderer.setSize(innerWidth, innerHeight);
+}
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
 renderer.toneMapping = ACESFilmicToneMapping;

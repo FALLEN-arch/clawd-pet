@@ -53,14 +53,15 @@ GPU or the DOM was doing per frame.
 
 | ID | Item | Where | Status |
 | --- | --- | --- | --- |
-| P-060 | Adaptive render scale: starts at 0.8× on touch, averages frame time every 1.5 s and steps between 0.55× and 1× of the capped DPR | `src/perf.js`, `src/main.js`, `src/world.js` | VERIFY |
+| P-060 | Quality is a manual choice: High (capped DPR, up to 2×) or Balanced (1.5×). **The first version scaled itself automatically; it was removed in v1.4.3** — resizing the drawing buffer flashed the sky-blue page behind the canvas and the picture visibly softened mid-play | `src/world.js`, `src/ui.js`, `src/state.js` | VERIFY |
 | P-061 | Frame pacing: panels faster than ~105 Hz are paced to ~60 fps (144 Hz to ~72) instead of rendering every vsync | `src/perf.js` | VERIFY |
 | P-062 | Shadow map 2048 → 1024 and `PCFShadowMap` instead of `PCFSoftShadowMap`; same 18-unit footprint, a quarter of the shadow fill | `src/world.js` | VERIFY |
 | P-063 | No MSAA on coarse pointers (DPR ≥ 1.5 already oversamples), `stencil: false`, `powerPreference: 'high-performance'` | `src/world.js` | VERIFY |
 | P-064 | HUD no longer forces layout every frame: card rect cached, mood bar written only on change, bubble positioned only while visible | `src/ui.js` | VERIFY |
 | P-065 | Backdrop blur removed from cards on phones (a live blur over WebGL re-composites every frame); cream becomes 93 % opaque | `src/style.css` | VERIFY |
 | P-066 | Projection matrix rebuilt only when camera zoom actually changes | `src/ui.js` | VERIFY |
-| P-067 | Settings gets a 📊 Performance toggle showing fps, frame ms, render scale and draw calls — for reporting lag with numbers | `src/index.html`, `src/ui.js`, `src/perf.js`, `src/style.css` | VERIFY |
+| P-067 | Settings gets a 📊 Performance toggle showing fps, frame ms, pixel ratio and draw calls — for reporting lag with numbers | `src/index.html`, `src/ui.js`, `src/perf.js`, `src/style.css` | VERIFY |
+| P-068 | Weather section de-cluttered: Auto/Manual sits in the same row as the Clear/Rain/Snow chips instead of on its own line above them | `src/index.html`, `src/style.css` | VERIFY |
 
 ## Backlog
 
