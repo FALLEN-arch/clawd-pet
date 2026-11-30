@@ -475,11 +475,19 @@ export function giveTreat() {
   sfx.drop();
 }
 
+// Called by the weather system when rain stops: a dog-shake to dry off.
+export function shakeOff() {
+  if (state.mode !== 'idle' || state.grab || state.photoMode || state.calm) return;
+  state.walkTarget = null;
+  setMode('shakeoff');
+  state.joy = 0.8;
+}
+
 export function startDance() {
   unlockAudio();
   noteActivity();
   wake();
-  if (['spin', 'eat', 'dizzy'].includes(state.mode)) return;
+  if (['spin', 'eat', 'dizzy', 'shakeoff'].includes(state.mode)) return;
   cancelQuest();
   if (state.butterfly) dismissButterfly();
   state.walkTarget = null;
@@ -775,6 +783,24 @@ function updateModeAnimation(dt, pose) {
     if (modeTime > 1.1) {
       setMode('idle');
       say('hmph.');
+    }
+  } else if (mode === 'shakeoff') {
+    // A dog-shake to fling the rain off. Fast wobble, droplets flying, then done.
+    pose.sway += Math.sin(modeTime * 46) * 0.16 * Math.max(0, 1 - modeTime / 1.1);
+    if (Math.random() < dt * 26) {
+      spawnSprite(pollenTexture, worldPoint(rand(-1, 1), rand(0.6, 1.7), rand(-0.7, 0.7)), {
+        vel: new Vector3(rand(-1.6, 1.6), rand(0.4, 1.4), rand(-1.2, 1.2)),
+        life: 0.5,
+        size: 0.07,
+        grow: 0,
+        sway: 0,
+        grav: 6,
+      });
+    }
+    if (modeTime > 1.1) {
+      setMode('idle');
+      say(pick(['all dry!', 'brrr', 'so much water']));
+      state.joy = 0.8;
     }
   } else if (mode === 'sleep') {
     pose.lean = 0.07;

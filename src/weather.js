@@ -6,6 +6,7 @@ import {
   RingGeometry, Sprite, SpriteMaterial, Vector3,
 } from 'three';
 import { setHandWeather } from './clawd.js';
+import { shakeOff } from './behavior.js';
 import { clamp, damp, pick, rand, save, state, writeSave } from './state.js';
 import { canvasTexture, FLOOR_Y, scene } from './world.js';
 
@@ -40,6 +41,7 @@ export function setWeather(id, quiet = false) {
     scheduleNext();
     return;
   }
+  const wasRaining = state.weather === 'rain';
   state.weather = id;
   save.weather = id;
   writeSave();
@@ -47,6 +49,8 @@ export function setWeather(id, quiet = false) {
   scheduleNext();
   let line = WEATHER_LINES[id];
   if (id === 'rain' && save.hand === 'umbrella') line = 'good thing i have this ☂️';
+  // Rain stopping means a soggy creature: he shakes himself dry (unless asleep etc).
+  if (wasRaining && id !== 'rain') setTimeout(shakeOff, 1400);
   if (!quiet && state.mode !== 'sleep') {
     for (const callback of listeners) callback({ id, line });
   }
@@ -132,6 +136,57 @@ function spawnSplash(x, z) {
   splash.life = splash.max;
   splash.mesh.position.set(x, FLOOR_Y + 0.015, z);
   splash.mesh.visible = true;
+}
+
+// --- Puddles ----------------------------------------------------------------
+
+// Soft shiny ellipses that bloom on the rug while it rains and dry out after.
+// Drawn as one canvas texture per puddle so each can fade independently.
+const puddleTexture = canvasTexture((g) => {
+  const gradient = g.createRadialGradient(64, 64, 8, 64, 64, 62);
+  gradient.addColorStop(0, 'rgba(120,150,185,.55)');
+  gradient.addColorStop(0.75, 'rgba(120,150,185,.35)');
+  gradient.addColorStop(1, 'rgba(120,150,185,0)');
+  g.fillStyle = gradient;
+  g.beginPath();
+  g.ellipse(64, 64, 60, 40, 0, 0, 7);
+  g.fill();
+  // A pale streak where the sky reflects.
+  g.fillStyle = 'rgba(230,240,250,.35)';
+  g.beginPath();
+  g.ellipse(52, 56, 26, 12, -0.4, 0, 7);
+  g.fill();
+}, 128);
+const PUDDLE_COUNT = 5;
+const puddles = [];
+for (let i = 0; i < PUDDLE_COUNT; i++) {
+  const angle = (i / PUDDLE_COUNT) * Math.PI * 2 + rand(-0.4, 0.4);
+  const radius = rand(1.4, 3.4);
+  const mesh = new Mesh(
+    new RingGeometry(0.01, 1, 28),
+    new MeshBasicMaterial({ map: puddleTexture, transparent: true, opacity: 0, depthWrite: false }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.rotation.z = rand(0, Math.PI);
+  mesh.position.set(Math.cos(angle) * radius, FLOOR_Y + 0.008, Math.sin(angle) * radius);
+  mesh.scale.set(rand(0.5, 1.1), rand(0.35, 0.8), 1);
+  mesh.visible = false;
+  scene.add(mesh);
+  puddles.push({ mesh, wet: 0 });
+}
+
+function updatePuddles(dt, gloom) {
+  const raining = gloom > 0.35;
+  const dry = state.weather !== 'rain' && gloom < 0.2;
+  for (const puddle of puddles) {
+    puddle.wet = clamp(puddle.wet + (raining ? dt * 0.08 : dry ? -dt * 0.05 : 0), 0, 1);
+    puddle.mesh.visible = puddle.wet > 0.02;
+    if (puddle.mesh.visible) {
+      puddle.mesh.material.opacity = puddle.wet;
+      // A slow shiver while the rain taps the surface.
+      puddle.mesh.scale.x = Math.max(0.1, puddle.mesh.scale.x + Math.sin(state.time * 0.6 + puddle.wet * 9) * dt * 0.008);
+    }
+  }
 }
 
 // --- Clouds -----------------------------------------------------------------
@@ -227,4 +282,6 @@ export function updateWeather(dt) {
       cloud.sprite.material.opacity = gloom * 0.75;
     }
   }
+
+  updatePuddles(dt, gloom);
 }
