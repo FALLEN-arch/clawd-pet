@@ -12,6 +12,13 @@ Numbered so a fix and a device report can refer to the same thing. Status is
 | P-003 | The camera creeps after him while carried (rate 1.2 vs 2) instead of freezing, so he can't sit hidden behind the HUD | `src/main.js` | VERIFY |
 | P-004 | He leans into the side being stroked | `src/behavior.js` (`pet`), `src/clawd.js` (`updatePose`) | VERIFY |
 
+## Pass 2 — Device feel
+
+| ID | Item | Where | Status |
+| --- | --- | --- | --- |
+| P-040 | Back gesture closes a sheet/photo before leaving: the shell now dispatches a **bubbling** Escape (it didn't reach the window listener, so back used to exit the app with a sheet open) and uses `OnBackInvokedDispatcher` on API 33+ instead of the deprecated override | `MainActivity.kt`, `AndroidManifest.xml` (`enableOnBackInvokedCallback`) | VERIFY |
+| P-042 | Coming back from the background: any half-finished lift is released and controls re-enabled (`cancelGrab`), and after a while away he says hello again — "you came back" at 10 min, "I missed you" at 12 h with bond 3+ | `src/main.js`, `src/input.js` (`cancelGrab`), `src/behavior.js` (`welcomeBack`) | VERIFY |
+
 ## Backlog
 
 ### Touch / input
@@ -45,9 +52,7 @@ Numbered so a fix and a device report can refer to the same thing. Status is
 
 | ID | Item | Where |
 | --- | --- | --- |
-| P-040 | Android back gesture closes sheets/photo mode before leaving the app | `src/ui.js`, `src/photo.js` |
 | P-041 | Notch/safe-area verification (`viewport-fit=cover` is set) | `src/style.css` |
-| P-042 | App foreground: re-greet, resume audio, re-arm animation loop | `src/main.js` |
 | P-043 | Save schema version field so future updates can migrate instead of corrupting | `src/state.js` |
 
 ### Performance / correctness

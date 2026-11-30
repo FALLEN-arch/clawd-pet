@@ -616,6 +616,26 @@ export function greet() {
   }
 }
 
+// Coming back to the app is not the same as launching it: he is already awake and
+// mid-life, so this is a lighter hello that never re-runs the launch greeting.
+export function welcomeBack(secondsAway) {
+  if (state.mode !== 'idle' || state.grab || state.carried || state.photoMode) return;
+  if (secondsAway >= 12 * 3600 && friendshipLevel() >= 3) {
+    state.happiness = Math.max(state.happiness, 75);
+    say('I missed you!! 🧡', 2.4);
+    hop(7.5);
+    spawnHearts(5, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
+    sfx.yay();
+  } else if (secondsAway >= 600) {
+    state.happiness = Math.max(state.happiness, 60);
+    say('you came back! 🥹', 2.2);
+    hop(6);
+    spawnHearts(3, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
+  } else if (secondsAway >= 90) {
+    say(pick(['oh, hi again!', 'hi! 👋']), 1.6);
+  }
+}
+
 // Per-frame decisions
 
 function updateFeelings(dt) {

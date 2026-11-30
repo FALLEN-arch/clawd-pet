@@ -873,3 +873,76 @@ test('haptics fire only while the setting is on', async () => {
   assert.match(result.label, /On/);
   await page.context().close();
 });
+
+test('the Android back key closes a sheet before leaving the app', async () => {
+  const page = await openGame();
+  assert.equal(
+    await page.evaluate(() => {
+      __clawd.state.nextFidget = 99;
+      document.getElementById('moreBtn').click();
+      __step(2);
+      return document.getElementById('scrim').classList.contains('show');
+    }),
+    true,
+    'the settings sheet never opened',
+  );
+  // This is what MainActivity's ESCAPE_JS dispatches on a back press.
+  const after = await page.evaluate(() => {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    __step(1);
+    return { sheet: document.getElementById('scrim').classList.contains('show'), photo: __clawd.state.photoMode };
+  });
+  assert.equal(after.sheet, false, 'back did not close the sheet');
+  assert.equal(after.photo, false);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('leaving mid-carry lets go of him and a long return gets a greeting', async () => {
+  const page = await openGame();
+  const spot = await page.evaluate(() => {
+    __clawd.state.nextFidget = 99;
+    __clawd.state.nextQuest = 999;
+    __step(60);
+    const { body, camera } = __clawd;
+    const point = body.localToWorld(new camera.position.constructor(0, 0.8, 0)).project(camera);
+    return { x: (point.x * 0.5 + 0.5) * innerWidth, y: (-point.y * 0.5 + 0.5) * innerHeight };
+  });
+  await page.mouse.move(spot.x, spot.y);
+  await page.mouse.down();
+  await page.evaluate(() => __step(30));
+  assert.equal(await page.evaluate(() => __clawd.state.carried), true, 'he was never picked up');
+
+  const result = await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const during = {
+      grab: !!__clawd.state.grab,
+      carried: __clawd.state.carried,
+      controls: __clawd.controls.enabled,
+    };
+    __skip(11 * 60 * 1000); // eleven minutes in the background
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const hello = document.getElementById('bubble').textContent;
+    __step(180);
+    return {
+      during,
+      hello,
+      after: {
+        carried: __clawd.state.carried,
+        carry: __clawd.state.carry,
+        grab: !!__clawd.state.grab,
+        controls: __clawd.controls.enabled,
+      },
+    };
+  });
+  await page.mouse.up();
+  assert.deepEqual(result.during, { grab: false, carried: false, controls: true }, 'the lift survived backgrounding');
+  assert.match(result.hello, /came back/, `no welcome back: "${result.hello}"`);
+  assert.equal(result.after.carried, false);
+  assert.equal(result.after.carry, 0);
+  assert.equal(result.after.controls, true);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});

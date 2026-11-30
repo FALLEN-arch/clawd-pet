@@ -139,6 +139,23 @@ function onPointerMove(event) {
   if (hit) pet(hit, distance, speed);
 }
 
+// Leaving the app mid-touch means no pointerup ever arrives: clear the press and
+// set him down, or the next launch starts with the camera controls still off.
+export function cancelGrab() {
+  const grab = state.grab;
+  state.floorPress = null;
+  if (!grab) return;
+  clearTimeout(grab.liftTimer);
+  try {
+    canvas.releasePointerCapture(grab.id);
+  } catch {}
+  if (grab.lifted) dropClawd(0, 0);
+  state.grab = null;
+  state.carrySway = 0;
+  controls.enabled = true;
+  canvas.style.cursor = '';
+}
+
 function onPointerEnd(event) {
   const press = state.floorPress;
   if (press && event.pointerId === press.id) {

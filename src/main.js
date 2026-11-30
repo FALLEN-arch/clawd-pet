@@ -1,8 +1,8 @@
 // Boot and the frame loop.
 import { updatePurr, updateRain } from './audio.js';
-import { carryClawd, dropClawd, greet, setMode, shake, startQuest, updateBehavior, walkTo } from './behavior.js';
+import { carryClawd, dropClawd, greet, setMode, shake, startQuest, updateBehavior, walkTo, welcomeBack } from './behavior.js';
 import { body, root, updatePose, yawGroup } from './clawd.js';
-import { initInput } from './input.js';
+import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
 import { currentHour, damp, save, state } from './state.js';
@@ -24,8 +24,19 @@ function setHour(hour) {
 // Test hooks. esbuild removes this block from the shipped build.
 if (DEV) window.__clawd = { carryClawd, dropClawd, setHour, body, camera, controls, drawGlyph, GLYPH_FONT, renderer, root, save, say, scene, setMode, shake, startQuest, state, sunLight, walkTo, yawGroup, zzzTexture };
 
+// Backgrounding the app is not quitting it: save, let go of any half-finished
+// touch, and say hello again once he has actually been away a while.
+let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) persist();
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    cancelGrab();
+    persist();
+  } else if (hiddenAt) {
+    const away = (Date.now() - hiddenAt) / 1000;
+    hiddenAt = 0;
+    welcomeBack(away);
+  }
 });
 
 // The camera trails Clawd, keeping its offset from the orbit target.

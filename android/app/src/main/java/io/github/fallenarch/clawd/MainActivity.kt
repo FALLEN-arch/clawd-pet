@@ -15,6 +15,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.window.OnBackInvokedDispatcher
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -82,6 +83,14 @@ class MainActivity : Activity() {
 
         webView.addJavascriptInterface(PhotoBridge(), "ClawdAndroid")
         webView.loadUrl("file:///android_asset/clawd.html")
+
+        // Android 13+ drives back through the dispatcher; the legacy override below
+        // is only reached on API 29-32.
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { handleBack() }
+        }
     }
 
     // ---- Back button ------------------------------------------------------------
@@ -92,11 +101,15 @@ class MainActivity : Activity() {
      * is open, closes it if so, and reports back; if nothing was open, the app
      * moves to the background instead of finishing.
      */
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
+    private fun handleBack() {
         webView.evaluateJavascript(ESCAPE_JS) { result ->
             if (result == "\"0\"") moveTaskToBack(true)
         }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        handleBack()
     }
 
     // ---- Fullscreen -------------------------------------------------------------
@@ -188,7 +201,9 @@ private const val ESCAPE_JS = """
       var sheetOpen = document.getElementById('scrim').classList.contains('show');
       var photoMode = document.body.classList.contains('photo');
       if (modalOpen || sheetOpen || photoMode) {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        // bubbles: the game listens for keydown on window, and a synthetic
+        // KeyboardEvent does not bubble unless asked to.
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
         return '1';
       }
       return '0';
