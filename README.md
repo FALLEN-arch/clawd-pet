@@ -25,6 +25,18 @@ This writes `dist/clawd.html`, which is not committed. Edit the files in `src/`.
 
 Every push to `main` builds the game and publishes it to GitHub Pages at https://ravindu644.github.io/clawd-pet/.
 
+## Android app
+
+A native shell in `android/` wraps the same single-file game and ships it as an APK (fully offline, zero permissions):
+
+```sh
+npm install                      # once, from the repo root
+cd android
+./gradlew assembleDebug          # rebuilds dist/clawd.html and bundles it
+```
+
+The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install` or by tapping the file on a phone. The shell handles what a browser tab would normally provide: immersive fullscreen, the back button (it closes sheets/photos, or backgrounds the app), and saving Polaroids to `Pictures/Clawd`.
+
 ## Test
 
 ```sh

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Clawd, drawn from the character spec in src/clawd.js: a coral rounded
+     rectangle, two tall ink eyes and soft pink cheeks. No mouth — the 3D model
+     has none, his "smile" is done with his eyes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Body (rounded box, aspect ~1.6:1) -->
+    <path
+        android:fillColor="#D97757"
+        android:pathData="M40,41 H68 Q74,41 74,47 V61 Q74,67 68,67 H40 Q34,67 34,61 V47 Q34,41 40,41 Z" />
+
+    <!-- Eyes (tall rounded ovals, ink) -->
+    <path
+        android:fillColor="#1C130F"
+        android:pathData="M41.6,50.5 a2.9,5.3 0 1 0 5.8,0 a2.9,5.3 0 1 0 -5.8,0 z" />
+    <path
+        android:fillColor="#1C130F"
+        android:pathData="M60.6,50.5 a2.9,5.3 0 1 0 5.8,0 a2.9,5.3 0 1 0 -5.8,0 z" />
+
+    <!-- Blush cheeks -->
+    <path
+        android:fillColor="#F08F8F"
+        android:pathData="M37.2,55.5 a2.6,1.7 0 1 0 5.2,0 a2.6,1.7 0 1 0 -5.2,0 z" />
+    <path
+        android:fillColor="#F08F8F"
+        android:pathData="M65.6,55.5 a2.6,1.7 0 1 0 5.2,0 a2.6,1.7 0 1 0 -5.2,0 z" />
+</vector>

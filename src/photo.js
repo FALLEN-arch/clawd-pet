@@ -169,6 +169,12 @@ export function takePhoto() {
 
 function savePhoto() {
   const filename = `clawd-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+  // In the Android shell, hand the data URL to Kotlin so it lands in the gallery.
+  // `window.ClawdAndroid` only exists inside the native app, so the browser is unaffected.
+  if (window.ClawdAndroid) {
+    window.ClawdAndroid.savePhoto(state.photoUrl, filename);
+    return;
+  }
   try {
     const link = document.createElement('a');
     link.href = state.photoUrl;
