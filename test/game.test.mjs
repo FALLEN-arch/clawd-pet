@@ -834,6 +834,42 @@ test('holding still on him picks him up, dragging carries him and releasing drop
   assert.equal(landed.carried, false);
   assert.equal(landed.carry, 0, `he stopped ${landed.carry.toFixed(2)} above the floor`);
   assert.ok(Math.abs(landed.y) < 0.01, `root y is ${landed.y.toFixed(3)} after landing`);
+
+  // A flick keeps its momentum after release (and a held-still drop would not).
+  const thrown = await page.evaluate(() => {
+    const { carryClawd, dropClawd, root } = __clawd;
+    root.position.set(0, 0, 0);
+    carryClawd();
+    __step(40);
+    dropClawd(6, 0); // clamped to the max throw speed
+    __step(120);
+    return { x: root.position.x, carry: __clawd.state.carry };
+  });
+  assert.ok(thrown.x > 0.3, `the flick only carried him ${thrown.x.toFixed(2)}`);
+  assert.equal(thrown.carry, 0);
   assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('haptics fire only while the setting is on', async () => {
+  const page = await openGame();
+  const result = await page.evaluate(() => {
+    window.__buzzes = [];
+    navigator.vibrate = (pattern) => {
+      window.__buzzes.push(pattern);
+      return true;
+    };
+    __clawd.state.nextFidget = 99;
+    document.getElementById('moreBtn').click();
+    __step(30);
+    const button = document.getElementById('hapticsBtn');
+    button.click(); // on -> off
+    button.click(); // off -> on, which gives one sample buzz
+    __step(2);
+    return { buzzes: window.__buzzes, on: __clawd.save.haptics, label: button.textContent };
+  });
+  assert.deepEqual(result.buzzes, [25], 'the off state or the toggle did not buzz as expected');
+  assert.equal(result.on, true);
+  assert.match(result.label, /On/);
   await page.context().close();
 });

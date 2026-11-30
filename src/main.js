@@ -1,6 +1,6 @@
 // Boot and the frame loop.
 import { updatePurr, updateRain } from './audio.js';
-import { greet, setMode, shake, startQuest, updateBehavior, walkTo } from './behavior.js';
+import { carryClawd, dropClawd, greet, setMode, shake, startQuest, updateBehavior, walkTo } from './behavior.js';
 import { body, root, updatePose, yawGroup } from './clawd.js';
 import { initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
@@ -22,18 +22,20 @@ function setHour(hour) {
 }
 
 // Test hooks. esbuild removes this block from the shipped build.
-if (DEV) window.__clawd = { setHour, body, camera, controls, drawGlyph, GLYPH_FONT, renderer, root, save, say, scene, setMode, shake, startQuest, state, sunLight, walkTo, yawGroup, zzzTexture };
+if (DEV) window.__clawd = { carryClawd, dropClawd, setHour, body, camera, controls, drawGlyph, GLYPH_FONT, renderer, root, save, say, scene, setMode, shake, startQuest, state, sunLight, walkTo, yawGroup, zzzTexture };
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist();
 });
 
 // The camera trails Clawd, keeping its offset from the orbit target.
-// While he is being dragged around, the camera stays put so the drag reads as him moving.
+// While he is being dragged around, the camera only creeps after him so the drag
+// reads as him moving — but it still keeps up enough to stop him hiding behind the HUD.
 function followClawd(dt) {
-  if (state.grab) return;
-  const x = damp(controls.target.x, root.position.x * 0.8, 2, dt);
-  const z = damp(controls.target.z, root.position.z * 0.8, 2, dt);
+  if (state.grab && !state.carried) return;
+  const rate = state.carried ? 1.2 : 2;
+  const x = damp(controls.target.x, root.position.x * 0.8, rate, dt);
+  const z = damp(controls.target.z, root.position.z * 0.8, rate, dt);
   camera.position.x += x - controls.target.x;
   camera.position.z += z - controls.target.z;
   controls.target.x = x;

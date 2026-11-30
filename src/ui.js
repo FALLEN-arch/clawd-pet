@@ -2,6 +2,7 @@
 import { ACESFilmicToneMapping, Vector3, WebGLRenderer } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import { dismissButterfly, enterPhotoMode, giveTreat, hop, noteActivity, startDance, wake } from './behavior.js';
+import { haptic } from './haptics.js';
 import { BODY_HEIGHT, body, LEG_LENGTH, wearFace, wearHand, wearHat, worldPoint } from './clawd.js';
 import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FACES, HAND_LINES, HANDS, HAT_LINES, HATS } from './outfits.js';
 import { spawnHearts, spawnSprite, starTexture } from './particles.js';
@@ -20,6 +21,7 @@ const timeSlider = $('timeSlider');
 const timeLabel = $('timeLabel');
 const autoWeatherButton = $('autoWeather');
 const soundButton = $('soundBtn');
+const hapticsButton = $('hapticsBtn');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
 const hud = document.querySelector('.hud');
@@ -188,6 +190,11 @@ function syncSoundButton() {
   soundButton.classList.toggle('on', save.sound);
 }
 
+function syncHapticsButton() {
+  hapticsButton.textContent = save.haptics ? '📳 On' : '📴 Off';
+  hapticsButton.classList.toggle('on', save.haptics);
+}
+
 export function syncTimeControls() {
   autoTimeButton.classList.toggle('on', state.autoTime);
   autoTimeButton.textContent = state.autoTime ? '⏱ Auto' : '⏱ Manual';
@@ -299,6 +306,13 @@ export function initUI() {
       unlockAudio();
       sfx.hi();
     }
+  });
+  syncHapticsButton();
+  hapticsButton.addEventListener('click', () => {
+    save.haptics = !save.haptics;
+    syncHapticsButton();
+    persist();
+    haptic(25);
   });
 
   makeChips($('weatherChips'), WEATHERS, save.autoWeather ? null : save.weather, (id) => {

@@ -263,6 +263,7 @@ export function updatePose(dt, pose) {
   sway += state.tickle * Math.sin(time * 22) * 0.05;
   if (state.walking) sway += Math.sin(state.stride) * 0.05;
   if (state.carry > 0.05) sway += state.carrySway;
+  sway += state.petLean;
   if (state.motionSeen) sway += clamp(-state.tiltX * 0.015, -0.12, 0.12);
   state.sway = damp(state.sway, state.calm ? 0 : sway, 20, dt);
   yawGroup.rotation.z = state.sway;

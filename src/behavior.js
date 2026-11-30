@@ -1,6 +1,7 @@
 // What Clawd decides to do: moods, walking, quests, the cookie and the butterfly.
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Plane, Vector3 } from 'three';
 import { sfx, unlockAudio } from './audio.js';
+import { haptic } from './haptics.js';
 import {
   arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hitMeshes, igniteHandItem, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
 } from './clawd.js';
@@ -236,6 +237,7 @@ function clearDizzyStars() {
 export function shake() {
   if (state.shakeCooldown > 0 || state.mode === 'eat') return;
   state.shakeCooldown = 1.6;
+  haptic([0, 35, 45, 35]);
   noteActivity();
   const wasAsleep = state.mode === 'sleep';
   if (state.butterfly) dismissButterfly();
@@ -327,6 +329,9 @@ export function partAt(ndc) {
 export function pet(hit, distance, speed) {
   noteActivity();
   if (state.mode === 'spin') return;
+  // He leans into the side being stroked.
+  const local = body.worldToLocal(hit.point.clone());
+  state.petLean = clamp(-local.x * 0.06, -0.09, 0.09);
   const amount = Math.min(distance, 45) / 420;
   const ticklish = hit.part === 'arm' || hit.part === 'leg' || hit.part === 'eye' || speed > 2600;
   if (state.sulking) {
@@ -351,6 +356,7 @@ export function pet(hit, distance, speed) {
     persist();
     spawnSprite(ticklish && !state.sulking ? starTexture : heartTexture, hit.point.clone().add(new Vector3(0, 0.15, 0.15)), { size: ticklish ? 0.28 : 0.34 });
     sfx.heart();
+    haptic(8);
   }
 }
 
@@ -457,27 +463,46 @@ export function carryClawd() {
   state.carrySway = 0;
   say(pick(['up we go!', 'whoa—', 'wheee!', 'am i flying?']), 1.2);
   sfx.squeak();
+  haptic(10);
   state.joy = Math.max(state.joy, 0.5);
   return true;
 }
 
 // Called when the finger lifts: gravity takes over and he lands with a squash.
-export function dropClawd() {
+// A flick carries momentum, so he flies a little before coming down.
+export function dropClawd(vx = 0, vz = 0) {
   if (!state.carried) return;
   state.carried = false;
   state.carryVel = -0.4;
+  const speed = Math.hypot(vx, vz);
+  const scale = speed > 4.5 ? 4.5 / speed : 1;
+  state.throwX = vx * scale;
+  state.throwZ = vz * scale;
 }
 
 function updateCarry(dt) {
   state.carrySway = damp(state.carrySway, 0, 5, dt);
   if (state.carried) {
     state.carry = damp(state.carry, CARRY_HEIGHT, 9, dt);
+    state.throwX = 0;
+    state.throwZ = 0;
     return;
   }
   if (state.carry <= 0 && Math.abs(state.carryVel) < 0.01) {
     state.carry = 0;
     state.carryVel = 0;
+    state.throwX = 0;
+    state.throwZ = 0;
     return;
+  }
+  if (state.carry > 0) {
+    // Mid-air: keep the flick going, with air drag, still inside the rug.
+    const drag = Math.exp(-2.2 * dt);
+    state.throwX *= drag;
+    state.throwZ *= drag;
+    root.position.x += state.throwX * dt;
+    root.position.z += state.throwZ * dt;
+    clampToWalkArea(root.position);
   }
   state.carryVel -= 16 * dt;
   state.carry += state.carryVel * dt;
@@ -485,9 +510,12 @@ function updateCarry(dt) {
   const impact = -state.carryVel;
   state.carry = 0;
   state.carryVel = 0;
+  state.throwX = 0;
+  state.throwZ = 0;
   if (impact > 1.2) {
     state.squashVel -= Math.min(impact * 0.7, 6);
     joltHat(impact * 1.2);
+    haptic(impact > 3 ? 24 : 12);
     if (impact > 3) {
       sfx.thud();
       say(pick(['oof', 'wheee!', 'again!!', 'my legs…']), 1.2);
@@ -595,6 +623,7 @@ function updateFeelings(dt) {
   if (state.photoMode) state.lastActivity = state.time;
   state.purr = Math.max(0, state.purr - dt * 0.65);
   state.tickle = Math.max(0, state.tickle - dt * 1.1);
+  state.petLean = damp(state.petLean, 0, 5, dt);
   state.wince = Math.max(0, state.wince - dt);
   state.joy = Math.max(0, state.joy - dt);
   state.blush = Math.max(0, state.blush - dt);
@@ -642,7 +671,7 @@ function updateHop(dt) {
 function updateFidgets(dt) {
   state.nextFidget -= dt;
   state.footTap = Math.max(0, state.footTap - dt);
-  if (state.mode !== 'idle' || state.nextFidget > 0 || state.grab || state.cookie || state.photoMode || state.walkTarget) return;
+  if (state.mode !== 'idle' || state.nextFidget > 0 || state.grab || state.carry > 0.05 || state.cookie || state.photoMode || state.walkTarget) return;
   state.nextFidget = rand(4, 8);
   if (state.sulking) {
     state.peek = 1.4;
@@ -680,7 +709,7 @@ function updateFidgets(dt) {
 }
 
 function updateQuests(dt) {
-  if (state.mode !== 'idle' || state.sulking || state.photoMode || state.cookie || state.grab || state.walkTarget || state.butterfly) return;
+  if (state.mode !== 'idle' || state.sulking || state.photoMode || state.cookie || state.grab || state.carry > 0.05 || state.walkTarget || state.butterfly) return;
   state.nextQuest -= dt;
   if (state.nextQuest <= 0) {
     state.nextQuest = rand(25, 45);
@@ -691,7 +720,7 @@ function updateQuests(dt) {
 function updateFollow(dt, clingy) {
   state.followCooldown -= dt;
   const pointerActive = state.pointerType === 'mouse' && state.time - state.lastPointerMove < 1.2;
-  if (!clingy || state.mode !== 'idle' || !pointerActive || state.grab || state.floorPress || state.photoMode || state.followCooldown > 0) return;
+  if (!clingy || state.mode !== 'idle' || !pointerActive || state.grab || state.carry > 0.05 || state.floorPress || state.photoMode || state.followCooldown > 0) return;
   state.followCooldown = 0.5;
   const point = floorPointAt(state.pointer);
   if (point && Math.hypot(point.x, point.z) < RUG_RADIUS && Math.hypot(point.x - root.position.x, point.z - root.position.z) > 1.7) {
@@ -701,7 +730,7 @@ function updateFollow(dt, clingy) {
 
 function updateWalk(dt) {
   const position = root.position;
-  const canWalk = (state.mode === 'idle' || state.mode === 'chase' || (state.mode === 'trip' && !state.tripFell)) && !state.grab;
+  const canWalk = (state.mode === 'idle' || state.mode === 'chase' || (state.mode === 'trip' && !state.tripFell)) && !state.grab && state.carry <= 0.05;
   state.walking = false;
   if (state.walkTarget && state.mode === 'sleep') state.walkTarget = null;
   if (state.walkTarget && canWalk) {
@@ -1042,7 +1071,7 @@ export function updateBehavior(dt) {
   updateFeelings(dt);
   updateCarry(dt);
   const clingy = (state.clingy = state.happiness > 80 && !state.sulking);
-  if (state.mode === 'idle' && !state.photoMode && !state.cookie && !state.walkTarget && !state.grab && state.time - state.lastActivity > (state.isNight ? 14 : 30)) {
+  if (state.mode === 'idle' && !state.photoMode && !state.cookie && !state.walkTarget && !state.grab && state.carry <= 0.05 && state.time - state.lastActivity > (state.isNight ? 14 : 30)) {
     fallAsleep();
   }
   updateHop(dt);

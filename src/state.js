@@ -39,11 +39,14 @@ export const state = {
   hatJolt: { x: 0, z: 0, vx: 0, vz: 0 },
 
   // Being picked up: carry is the height above his feet, damped up while held,
-  // then falls under gravity after the release.
+  // then falls under gravity after the release. throwX/Z keeps a flick's momentum.
   carried: false,
   carry: 0,
   carryVel: 0,
   carrySway: 0,
+  throwX: 0,
+  throwZ: 0,
+  petLean: 0,
 
   // Idle life
   lastActivity: 0,
@@ -138,6 +141,7 @@ export const save = {
   treats: 0,
   photos: 0,
   sound: true,
+  haptics: true,
   bond: 0,
   hat: 'none',
   face: 'none',

@@ -35,6 +35,9 @@ function startCarry(grab) {
   grab.lifted = true;
   grab.planeY = 1.9;
   grab.lastWorld = carryPointAt(state.pointer, grab.planeY);
+  grab.lastMoveT = performance.now();
+  grab.velX = 0;
+  grab.velZ = 0;
   canvas.style.cursor = 'grabbing';
 }
 
@@ -99,6 +102,12 @@ function onPointerMove(event) {
       root.position.z += dz;
       clampToWalkArea(root.position);
       state.carrySway = clamp(-dx * 1.4, -0.4, 0.4);
+      // A smoothed world-space velocity, so a flick can throw him on release.
+      const now = performance.now();
+      const seconds = Math.max(8, now - grab.lastMoveT) / 1000;
+      grab.velX = grab.velX * 0.55 + (dx / seconds) * 0.45;
+      grab.velZ = grab.velZ * 0.55 + (dz / seconds) * 0.45;
+      grab.lastMoveT = now;
     }
     grab.lastWorld = point;
     return;
@@ -141,8 +150,11 @@ function onPointerEnd(event) {
   const grab = state.grab;
   if (!grab || event.pointerId !== grab.id) return;
   clearTimeout(grab.liftTimer);
-  if (grab.lifted) dropClawd();
-  else if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < 450 && !grab.woke) boop(grab.hit);
+  if (grab.lifted) {
+    // Held still before letting go means a straight drop, not a throw.
+    const flick = performance.now() - grab.lastMoveT < 150;
+    dropClawd(flick ? grab.velX : 0, flick ? grab.velZ : 0);
+  } else if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < 450 && !grab.woke) boop(grab.hit);
   state.grab = null;
   controls.enabled = true;
   canvas.style.cursor = '';
