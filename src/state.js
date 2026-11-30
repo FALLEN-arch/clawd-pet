@@ -128,6 +128,7 @@ export const save = {
   bond: 0,
   hat: 'none',
   face: 'none',
+  hand: 'none',
   happy: 55,
   lastSeen: 0,
 };

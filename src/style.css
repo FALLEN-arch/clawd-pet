@@ -56,7 +56,7 @@ button.on{background:var(--ink);color:#fff}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 5px 8px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 @media (hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow:visible}}
-#hatChips,#faceChips{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));overflow:visible}
+#hatChips,#faceChips,#handChips{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));overflow:visible}
 .chip{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;min-width:62px;font-size:11px}
 .chip b{font-size:22px;line-height:1.1;height:44px;display:grid;place-items:center}
 .chip canvas{width:44px;height:44px;display:block}

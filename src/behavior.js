@@ -2,7 +2,7 @@
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Plane, Vector3 } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import {
-  arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hitMeshes, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
+  arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hitMeshes, igniteHandItem, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
 } from './clawd.js';
 import { perchFor } from './outfits.js';
 import {
@@ -21,6 +21,9 @@ const QUESTS = ['trip', 'sneeze', 'stargaze', 'yawn'];
 
 export function setMode(mode) {
   if (state.mode === 'dizzy' && mode !== 'dizzy') clearDizzyStars();
+  // The saber blade retracts while he sleeps and reignites when he wakes.
+  if (mode === 'sleep' && state.mode !== 'sleep') igniteHandItem(false);
+  else if (state.mode === 'sleep' && mode !== 'sleep') igniteHandItem(true);
   root.rotation.y = 0;
   state.mode = mode;
   state.modeTime = 0;

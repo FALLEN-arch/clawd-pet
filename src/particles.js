@@ -18,12 +18,16 @@ export function drawGlyph(g, text, color) {
 }
 
 // Canvas text doesn't wait for web fonts, so each glyph is drawn again once the font has loaded.
+// If loading is blocked (newer Chromium rejects dataurl fonts on file:// origins, e.g. the APK's
+// WebView), the fallback rendering above simply stays — never an unhandled rejection.
 function glyph(text, color) {
   const texture = canvasTexture((g) => drawGlyph(g, text, color));
-  document.fonts.load(GLYPH_FONT, text).then(() => {
-    drawGlyph(texture.image.getContext('2d'), text, color);
-    texture.needsUpdate = true;
-  });
+  document.fonts.load(GLYPH_FONT, text)
+    .then(() => {
+      drawGlyph(texture.image.getContext('2d'), text, color);
+      texture.needsUpdate = true;
+    })
+    .catch(() => {});
   return texture;
 }
 

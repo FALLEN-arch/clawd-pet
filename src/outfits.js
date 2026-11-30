@@ -24,6 +24,11 @@ export const FACES = [
   ['mustache', 'Stache', '🥸'],
 ];
 
+export const HANDS = [
+  ['none', 'None', '∅'],
+  ['saber', 'Saber', '⚔️'],
+];
+
 export const HAT_LINES = {
   party: 'is it my birthday? 🎉',
   wizard: 'i know one spell. it is this hat.',
@@ -41,6 +46,11 @@ export const FACE_LINES = {
   bowtie: 'i am going somewhere nice',
   mustache: 'i am someone else now 🥸',
   none: 'just my face again',
+};
+
+export const HAND_LINES = {
+  saber: 'this is the way ⚔️',
+  none: 'hands are free again',
 };
 
 const BODY_DEPTH = 1.3;
@@ -215,7 +225,40 @@ export function buildFace(id, face = new Group()) {
   return face;
 }
 
-// Draws one outfit piece, alone on a transparent ground, for its wardrobe chip.
+// A hand item is built around the origin at his palm and points along -y (down his arm),
+// so rotating the arm pivot swings it. Anything that should idle-animate can hang
+// off hat.userData-style hooks; see the saber's blade, which retracts while he sleeps.
+export function buildHandItem(id) {
+  const item = new Group();
+  if (id === 'saber') {
+    const metal = standard(0x8d8d94, { metalness: 0.7, roughness: 0.35 });
+    const grip = standard(0x2b2118, { roughness: 0.85 });
+    // Hilt: a short silver shaft with a dark grip band and an emitter shroud.
+    item.add(
+      roundedBox(0.09, 0.5, 0.09, metal, 0, -0.08, 0),
+      roundedBox(0.105, 0.16, 0.105, grip, 0, -0.3, 0),
+      roundedBox(0.12, 0.08, 0.12, metal, 0, 0.16, 0),
+    );
+    // The blade: emissive red, gently pulsing, hidden until ignited.
+    const blade = new Mesh(
+      new CylinderGeometry(0.035, 0.035, 1.15, 10),
+      standard(0xff2a2a, { emissive: 0xff2a2a, emissiveIntensity: 1.6, roughness: 0.4 }),
+    );
+    blade.position.y = 0.755;
+    item.add(blade);
+    const tip = new Mesh(
+      new SphereGeometry(0.035, 10, 8),
+      standard(0xff2a2a, { emissive: 0xff2a2a, emissiveIntensity: 1.6, roughness: 0.4 }),
+    );
+    tip.position.y = 1.33;
+    item.add(tip);
+    item.userData.blade = blade;
+    item.userData.tip = tip;
+    item.userData.id = 'saber';
+  }
+  return item;
+}
+
 export function drawOutfitThumbnail(thumbRenderer, outfit, target) {
   const stage = new Scene();
   stage.add(new HemisphereLight(0xffffff, 0xb8b8b8, 2.2));

@@ -538,7 +538,7 @@ test('the wardrobe shows renders of the real items, once', async () => {
     document.getElementById('wearBtn').click();
     return { count: canvases.length, painted: painted.length, same: canvases[0] === document.querySelector('#wearSheet .chip canvas') };
   });
-  assert.deepEqual(result, { count: 11, painted: 11, same: true });
+  assert.deepEqual(result, { count: 12, painted: 12, same: true });
   await page.context().close();
 });
 

@@ -1,7 +1,7 @@
 // Clawd's body: the rig, what he wears, and how each part moves every frame.
 import { CircleGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { buildFace, buildHat, disposeOutfit } from './outfits.js';
+import { buildFace, buildHat, buildHandItem, disposeOutfit } from './outfits.js';
 import { heartTexture } from './particles.js';
 import { clamp, damp, rand, save, state } from './state.js';
 import { canvasTexture, scene, standard } from './world.js';
@@ -130,6 +130,13 @@ const faceSocket = new Group();
 body.add(faceSocket);
 let halo = null;
 
+// A held item rides the right arm's pivot, so waving and dancing swing it.
+// arms[1] is side 1 (his right); the socket sits at the arm's far end.
+const handSocket = new Group();
+handSocket.position.set(0.3, -0.12, 0.05);
+arms[1].pivot.add(handSocket);
+let handItem = null;
+
 export function wearHat(id) {
   disposeOutfit(hatSocket);
   hatSocket.clear();
@@ -144,8 +151,25 @@ export function wearFace(id) {
   buildFace(id, faceSocket);
 }
 
+export function wearHand(id) {
+  disposeOutfit(handSocket);
+  handSocket.clear();
+  handItem = buildHandItem(id);
+  handSocket.add(handItem);
+  // Retracted while he sleeps, out and glowing when he is awake.
+  igniteHandItem(state.mode !== 'sleep');
+}
+
+// The saber's blade pulls in while he sleeps and swings back out on waking.
+export function igniteHandItem(on) {
+  if (!handItem || !handItem.userData.blade) return;
+  handItem.userData.blade.visible = on;
+  handItem.userData.tip.visible = on;
+}
+
 wearHat(save.hat);
 wearFace(save.face);
+wearHand(save.hand);
 
 export const worldPoint = (x, y, z) => body.localToWorld(new Vector3(x, y, z));
 

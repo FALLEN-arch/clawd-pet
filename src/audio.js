@@ -123,6 +123,11 @@ export const sfx = {
     tone(880, 0.08, { type: 'triangle', vol: 0.08 });
     tone(1320, 0.12, { type: 'triangle', vol: 0.08, delay: 0.08 });
   },
+  saber: () => {
+    // Ignition: a fast rising sweep into a short hum.
+    tone(80, 0.35, { slide: 6, type: 'sawtooth', vol: 0.1 });
+    tone(120, 0.6, { slide: 1.02, type: 'triangle', vol: 0.05, delay: 0.18 });
+  },
 };
 
 // The purr is one long-lived voice whose volume follows how much he is being petted.

@@ -2,8 +2,8 @@
 import { ACESFilmicToneMapping, Vector3, WebGLRenderer } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import { dismissButterfly, enterPhotoMode, giveTreat, hop, noteActivity, startDance, wake } from './behavior.js';
-import { BODY_HEIGHT, body, LEG_LENGTH, wearFace, wearHat, worldPoint } from './clawd.js';
-import { buildFace, buildHat, drawOutfitThumbnail, FACE_LINES, FACES, HAT_LINES, HATS } from './outfits.js';
+import { BODY_HEIGHT, body, LEG_LENGTH, wearFace, wearHand, wearHat, worldPoint } from './clawd.js';
+import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FACES, HAND_LINES, HANDS, HAT_LINES, HATS } from './outfits.js';
 import { spawnHearts, spawnSprite, starTexture } from './particles.js';
 import { closePhoto, photoIsOpen } from './photo.js';
 import { clamp, currentHour, damp, friendshipLevel, pick, rand, save, state, writeSave } from './state.js';
@@ -130,6 +130,7 @@ function drawWardrobeThumbnails() {
   };
   draw('hatChips', buildHat);
   draw('faceChips', buildFace);
+  draw('handChips', buildHandItem);
   thumbRenderer.dispose();
   thumbRenderer.forceContextLoss();
 }
@@ -157,6 +158,23 @@ function chooseFace(id, quiet) {
   wearFace(id);
   persist();
   if (!quiet) reactToOutfit(FACE_LINES[id]);
+}
+
+function chooseHand(id, quiet) {
+  save.hand = id;
+  wearHand(id);
+  persist();
+  if (!quiet) {
+    reactToOutfit(HAND_LINES[id]);
+    if (id === 'saber') {
+      // A little ignition flourish after the outfit sparkle settles.
+      setTimeout(() => {
+        sfx.saber();
+        spawnSprite(starTexture, worldPoint(0.75, 0.6, 0.3), { size: 0.22, life: 0.5 });
+        spawnSprite(starTexture, worldPoint(0.75, 0.45, 0.3), { size: 0.16, life: 0.4 });
+      }, 350);
+    }
+  }
 }
 
 function syncSoundButton() {
@@ -245,13 +263,17 @@ export function initUI() {
 
   makeChips($('hatChips'), HATS, save.hat, (id) => chooseHat(id));
   makeChips($('faceChips'), FACES, save.face, (id) => chooseFace(id));
+  makeChips($('handChips'), HANDS, save.hand, (id) => chooseHand(id));
   $('randomFit').addEventListener('click', () => {
     const hat = pick(HATS.slice(1))[0];
     const face = pick(FACES)[0];
+    const hand = pick(HANDS)[0];
     chooseHat(hat, true);
     chooseFace(face, true);
+    chooseHand(hand, true);
     selectChip($('hatChips'), hat);
     selectChip($('faceChips'), face);
+    selectChip($('handChips'), hand);
     reactToOutfit(pick(['is this me?', 'i picked none of this', 'how do i look?', 'very rug-appropriate ✨']));
   });
 
