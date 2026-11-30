@@ -1,7 +1,7 @@
 // Hats and face items. Each builder returns a fresh Group, so the same builders can also draw thumbnails.
 import {
   Box3, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, IcosahedronGeometry, Mesh,
-  MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, Scene, Sphere, TorusGeometry, Vector3,
+  MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { canvasTexture, disposeObject, leafMaterial, roundedBox, standard, stemMaterial } from './world.js';
 
