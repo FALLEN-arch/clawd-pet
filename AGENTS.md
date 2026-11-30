@@ -1,0 +1,52 @@
+<!-- neuron:protocol:start -->
+## Memory Store Protocol (`@kovartravis/neuron`)
+
+Follow this loop when working in this project. Memory categories configured in `neuron.yaml`: `learning`, `decisions`, `architecture`.
+
+## 1. Recall
+
+No hook performs recall on this harness. Before viewing files, editing code, or taking any other action, your first tool call should be to query the memory store for context:
+```bash
+neuron memory query "<task topic or goal>" --categories learning,decisions
+# Omit --categories to search every category:
+neuron memory query "<task topic or goal>"
+```
+If no results return, try a broader keyword (`git`, `tdd`, `db`, etc.).
+
+## 2. Command Execution
+
+Never run raw shell commands for builds, tests, or git operations directly. Wrap them with `neuron exec`:
+```bash
+neuron exec -- <command>
+```
+*Example:* `neuron exec -- npm test` or `neuron exec -- git commit`
+
+## 3. Failure-Fix Recording
+
+When a failing command/build/test gets fixed, record it before moving on. Write 3-4 sentences: context/symptom, root cause, exact resolution (with a command/code example), any edge cases:
+```bash
+neuron memory add --category learning "Fix for <error>: <context & symptom>. <verified root cause>. <exact resolution steps & code/command example>." --importance 4
+```
+
+## 4. Session Conclusion
+
+Before finishing, write a `decisions`/`learning` entry if this session made an architectural choice, or fixed something reusable:
+```bash
+# ADRs / design choices, or a new rule/failure-fix:
+neuron memory add --category decisions "<rationale and details>" --task-id <ticket-id>
+neuron memory add --category learning "<rule or fix, 3-4 sentences>" --task-id <ticket-id>
+```
+If nothing was decided — pure execution — there's nothing else to log.
+
+If module boundaries, subsystems, or a public export contract changed, also refresh the blueprint:
+```bash
+neuron exec -- neuron scan --diff   # review what moved
+neuron exec -- neuron scan          # upsert the blueprint card
+```
+
+### Metadata flags
+
+- `--tags`: omit — write-side enrichment infers tags from the store's vocabulary, which converges it; hand-written tags widen it instead.
+- `--importance`: omit defaults to `3`, `neuron memory prune`'s default ceiling — anything left at 3 is prune-eligible past `--days`. Pass `4` or `5` to survive a prune.
+- `--category`: always pass — omitting it can cost a model load or hard-fail the write.
+<!-- neuron:protocol:end -->

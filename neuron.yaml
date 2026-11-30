@@ -1,0 +1,45 @@
+version: "1.0"
+
+# Your memory lives in markdown. SQLite is kept as a rebuildable index that is
+# reconciled from these files on every command — the .md files are the record.
+#   md      markdown is authoritative, vector index derived from it (default)
+#   vector  local SQLite vector DB with FTS5 only, no .md files
+# Any category below may set its own "storage:" to override this just for it.
+# Precedence: categories.<name>.storage > storage.mode > "md".
+storage:
+  mode: md
+  path: .neuron
+
+categories:
+  # Any category below may set its own "path:" to override storage.path just
+  # for it (e.g. "path: docs/adr" to keep decisions.md alongside other docs).
+  # Precedence: categories.<name>.path > storage.path > ".neuron".
+  learning:
+    description: Agent conventions, rules, and failure fixes
+    tags: [rule, convention, failure-fix]
+
+  decisions:
+    description: Architectural Decision Records (ADRs) & design choices
+    tags: [adr, architecture, design]
+
+  architecture:
+    description: Architectural blueprints & structure cards
+    tags: [architecture, topology, scan]
+
+# Set enabled: true to scan on init and to surface drift in
+# 'neuron status' and 'neuron exec'. Writes into the category named below,
+# which must be one of the categories declared above.
+scan:
+  enabled: false
+  category: architecture
+  depth: 3
+
+pullRules:
+  default:
+    categories: [learning, decisions]
+    limit: 5
+
+  onExec:
+    - commandPattern: ".*"
+      categories: [learning]
+      limit: 5

@@ -1,0 +1,37 @@
+# Category: decisions
+
+---
+id: d29367d4-b87f-4856-af99-fa8d2fb9ab8a
+createdAt: 2026-11-30T16:35:29.000Z
+importance: 4
+tags: []
+taskId: android-fork
+---
+Architecture decision: the Android app stays a Kotlin shell + WebView around the single-file web build. A full native rewrite (Kotlin + Filament/Compose, ~3,300 lines of Three.js game logic) was evaluated and rejected: estimated 5-8 weeks of work, permanent fork of the game logic away from upstream (every upstream change re-ported by hand), unattainable pixel parity, and no performance need (one character + particles runs at 60fps in WebView). Revisit only if a WebView-impossible feature is wanted, e.g. a live wallpaper or home-screen widget of Clawd.
+
+---
+id: 05b44861-d05a-40fd-bab1-536113cb9bbf
+createdAt: 2026-11-30T16:36:32.000Z
+importance: 4
+tags: []
+taskId: android-fork
+---
+Fork rebrand: renamed the Android package from io.github.ravindu644.clawd to io.github.fallenarch.clawd (namespace, applicationId, MainActivity package path) so the fork APK is a distinct installable app rather than an update-in-place over upstream. Committed android/debug.keystore on purpose (plain debug key, password android) so CI-built APKs share a signature with local builds and can upgrade each other; the release buildType also signs with it until a real key is provided. CI: every push to main builds the APK as an artifact, every v* tag attaches it to a GitHub release. Pages enabled on the fork with: gh api repos/FALLEN-arch/clawd-pet/pages -X POST -f build_type=workflow — new forks have Pages off by default.
+
+---
+id: 74bc13a8-b737-4d3e-afc9-e364954a8115
+createdAt: 2026-11-30T20:36:41.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Weather system architecture: a standalone src/weather.js owns particles (rain/snow as Points with per-drop state arrays), splash rings, drifting cloud sprites and the auto-weather scheduler (rolls clear/rain/snow every 100–260s when save.autoWeather). Weather never mutates world.js lights directly — it only writes state.gloom/state.flake (0..1 damped values), and updateDayCycle in world.js lerps sky stops, sun/moon/star opacity and light intensities toward overcast gray based on those. The umbrella hand item opens/closes via setHandWeather() in clawd.js (userData.open/close hooks), called from setWeather() so a freshly worn umbrella matches current weather. Rain ambience is a looping low-passed noise voice in audio.js (updateRain) whose gain tracks state.gloom, mirroring the purr's long-lived-voice pattern. UI mirrors the time-of-day pattern: Auto/Manual button + chips in the settings sheet, persisted as save.weather/save.autoWeather. Testing gotcha: headless SwiftShader runs <1fps, and main.js caps dt at 0.05s, so state.gloom takes ~60s real-time to visibly settle in headless — verify via __clawd.state.gloom, don't trust a 6s wait.
+
+---
+id: 352b1f4d-8153-42db-9e29-efb51d97f46b
+createdAt: 2026-11-30T21:10:11.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Touch/desktop pick-up-and-carry: pointerdown on Clawd still starts petting, but a 280ms hold with <12px of movement (setTimeout in input.js, cancelled/cleared on release) calls carryClawd() in behavior.js, which wakes him, cancels quests and sets state.carried. Carry is modeled as state.carry (height above his feet, damped to 1.15 while held) added into root.position.y in clawd.js updatePose; on release dropClawd() sets state.carryVel=-0.4 and updateCarry() runs simple gravity (16/s²) with squash+joltHat+thud+line on impact. Dragging while lifted raycasts the finger onto a fixed horizontal Plane at y=1.9 (the grip plane, NOT the moving plane) to convert screen motion into world XZ deltas; clampToWalkArea (now exported from behavior.js) keeps him in the walk circle. While lifted, arms go out / legs dangle (state.carry > 0.05 checks in updateArms/updateLegs), sway tilts from drag velocity (state.carrySway), expression forced happy, mood shows 'up in the air'. followClawd in main.js early-returns while state.grab so the camera stays put and the drag reads as him moving, not the world. Carrying is refused in photo mode and during spin/dizzy/cookie. Regression test in test/game.test.mjs: 'holding still on him picks him up, dragging carries him and releasing drops him' (uses the frozen-rAF __step harness, 30 virtual frames pass the 280ms hold).
