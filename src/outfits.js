@@ -1,6 +1,6 @@
 // Hats and face items. Each builder returns a fresh Group, so the same builders can also draw thumbnails.
 import {
-  Box3, ConeGeometry, CylinderGeometry, DirectionalLight, Group, HemisphereLight, IcosahedronGeometry, Mesh,
+  Box3, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, Mesh,
   MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
 import { canvasTexture, disposeObject, leafMaterial, roundedBox, standard, stemMaterial } from './world.js';
@@ -27,6 +27,9 @@ export const FACES = [
 export const HANDS = [
   ['none', 'None', '∅'],
   ['saber', 'Saber', '⚔️'],
+  ['balloon', 'Balloon', '🎈'],
+  ['umbrella', 'Umbrella', '☂️'],
+  ['mug', 'Mug', '☕'],
 ];
 
 export const HAT_LINES = {
@@ -50,6 +53,9 @@ export const FACE_LINES = {
 
 export const HAND_LINES = {
   saber: 'this is the way ⚔️',
+  balloon: 'look what i found! 🎈',
+  umbrella: 'ready for rain ☂️',
+  mug: 'morning coffee ☕',
   none: 'hands are free again',
 };
 
@@ -226,8 +232,9 @@ export function buildFace(id, face = new Group()) {
 }
 
 // A hand item is built around the origin at his palm and points along -y (down his arm),
-// so rotating the arm pivot swings it. Anything that should idle-animate can hang
-// off hat.userData-style hooks; see the saber's blade, which retracts while he sleeps.
+// so rotating the arm pivot swings it. Anything that should idle-animate hangs off
+// item.userData.animate(dt, time); see the balloon's bob and the mug's steam timer.
+// The saber's blade/tip are toggled by igniteHandItem instead.
 export function buildHandItem(id) {
   const item = new Group();
   if (id === 'saber') {
@@ -255,6 +262,72 @@ export function buildHandItem(id) {
     item.userData.blade = blade;
     item.userData.tip = tip;
     item.userData.id = 'saber';
+  } else if (id === 'balloon') {
+    // A red balloon on a string: the string anchors at his paw, the balloon bobs above.
+    const RED = standard(0xd9455f, { roughness: 0.25 });
+    const knot = new Mesh(new SphereGeometry(0.05, 8, 6), RED);
+    knot.position.y = 0.42;
+    const balloon = new Mesh(new SphereGeometry(0.34, 24, 20), RED);
+    balloon.scale.set(1, 1.18, 1);
+    balloon.position.y = 0.8;
+    balloon.castShadow = true;
+    const string = new Mesh(
+      new CylinderGeometry(0.012, 0.012, 0.75, 6),
+      standard(0xf4efe6, { roughness: 0.9 }),
+    );
+    string.position.y = 0.4;
+    item.add(knot, balloon, string);
+    item.userData.animate = (dt, time) => {
+      balloon.position.x = Math.sin(time * 1.1) * 0.08;
+      balloon.position.z = Math.cos(time * 0.9) * 0.06;
+      string.rotation.x = balloon.position.x * 0.4;
+      string.rotation.z = -balloon.position.z * 0.4;
+    };
+  } else if (id === 'umbrella') {
+    // A closed umbrella: shaft down along the arm, furled canopy, wooden hook handle.
+    const canopy = standard(0x3e4fa3, { roughness: 0.55, side: DoubleSide });
+    const shaft = new Mesh(
+      new CylinderGeometry(0.025, 0.025, 1.0, 8),
+      standard(0xb85e40, { roughness: 0.5 }),
+    );
+    shaft.position.y = 0.5;
+    const canopyClosed = new Mesh(new ConeGeometry(0.16, 0.6, 12, 1, true), canopy);
+    canopyClosed.position.y = 0.85;
+    const handle = new Mesh(new TorusGeometry(0.09, 0.022, 8, 16, Math.PI * 1.4), standard(0xb85e40, { roughness: 0.5 }));
+    handle.position.set(0, -0.06, 0.07);
+    item.add(shaft, canopyClosed, handle);
+    // Weather (or anything) can swap in a wide open canopy via userData.open().
+    item.userData.open = () => {
+      canopyClosed.visible = false;
+      if (!item.userData.canopyOpen) {
+        const opened = new Mesh(new ConeGeometry(0.9, 0.4, 12, 1, true), canopy);
+        opened.position.y = 0.98;
+        item.add(opened);
+        item.userData.canopyOpen = opened;
+      }
+      if (item.userData.canopyOpen) item.userData.canopyOpen.visible = true;
+    };
+    item.userData.close = () => {
+      canopyClosed.visible = true;
+      if (item.userData.canopyOpen) item.userData.canopyOpen.visible = false;
+    };
+    item.userData.id = 'umbrella';
+  } else if (id === 'mug') {
+    // A coffee mug with a little handle, cradled in his paw.
+    const mugMat = standard(0xf4efe6, { roughness: 0.4 });
+    const mug = new Mesh(new CylinderGeometry(0.16, 0.14, 0.26, 20), mugMat);
+    mug.position.y = 0.13;
+    mug.castShadow = true;
+    const coffee = new Mesh(
+      new CircleGeometry(0.14, 20),
+      standard(0x4a2e1e, { roughness: 0.25 }),
+    );
+    coffee.rotation.x = -Math.PI / 2;
+    coffee.position.y = 0.24;
+    const handle = new Mesh(new TorusGeometry(0.09, 0.03, 8, 16), mugMat);
+    handle.position.set(0.18, 0.13, 0);
+    item.add(mug, coffee, handle);
+    item.userData.id = 'mug';
   }
   return item;
 }

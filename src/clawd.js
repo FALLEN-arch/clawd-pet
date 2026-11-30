@@ -301,6 +301,9 @@ export function updatePose(dt, pose) {
   updateArms(dt, expression, sleepy);
   updateLegs(dt);
 
+  // Hand items with an idle animation (the balloon's bob) tick every frame.
+  if (handItem?.userData.animate) handItem.userData.animate(dt, state.time);
+
   const jolt = state.hatJolt;
   jolt.vx += (-110 * jolt.x - 6 * jolt.vx) * dt;
   jolt.vz += (-110 * jolt.z - 6 * jolt.vz) * dt;

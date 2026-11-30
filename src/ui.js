@@ -173,6 +173,10 @@ function chooseHand(id, quiet) {
         spawnSprite(starTexture, worldPoint(0.75, 0.6, 0.3), { size: 0.22, life: 0.5 });
         spawnSprite(starTexture, worldPoint(0.75, 0.45, 0.3), { size: 0.16, life: 0.4 });
       }, 350);
+    } else if (id === 'balloon') {
+      setTimeout(() => sfx.boop(), 350);
+    } else if (id === 'mug') {
+      setTimeout(() => sfx.munch(), 400);
     }
   }
 }
