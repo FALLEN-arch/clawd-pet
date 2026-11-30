@@ -184,6 +184,7 @@ export const worldPoint = (x, y, z) => body.localToWorld(new Vector3(x, y, z));
 
 function pickExpression() {
   const { butterfly, mode, modeTime, photoMode, pose } = state;
+  if (state.carried) return 'happy';
   if (photoMode && pose !== 'none') {
     return { smile: 'happy', wave: 'happy', love: 'love', sleepy: 'sleep', dizzy: 'dizzy' }[pose] || 'open';
   }
@@ -216,6 +217,8 @@ function updateArms(dt, expression, sleepy) {
     if (expression === 'wince') angle = s * 0.9;
     if (mode === 'dizzy') angle = s * (0.4 + Math.sin(time * 6 + s * 2) * 0.5);
     if (mode === 'eat' && modeTime < 1.4) angle = s * (0.55 + Math.sin(time * 18) * 0.15);
+    // Held up in the air: arms out to the sides.
+    if (state.carry > 0.05) angle = s * (0.55 + Math.sin(time * 7 + s) * 0.12);
     arm.pivot.rotation.z = damp(arm.pivot.rotation.z, angle, 16, dt);
   }
 }
@@ -228,6 +231,7 @@ function updateLegs(dt) {
     else if (state.walking) angle = Math.sin(stride + (leg.index % 2 ? Math.PI : 0)) * 0.5;
     else if (mode === 'trip' && state.tripFell && modeTime - state.tripFellAt < 1.5) angle = Math.sin(time * 22 + leg.index * 1.4) * 0.5;
     else if (state.hopHeight > 0.05) angle = leg.index % 2 ? 0.3 : -0.3;
+    else if (state.carry > 0.05) angle = Math.sin(time * 9 + leg.index * 1.6) * 0.25;
     else if (state.footTap > 0 && leg.index === 3) angle = -Math.max(0, Math.sin(time * 16)) * 0.5;
     if (tickle > 0.05) angle += Math.sin(time * 30 + leg.index * 1.7) * 0.35 * tickle;
     leg.pivot.rotation.x = damp(leg.pivot.rotation.x, angle, 18, dt);
@@ -258,13 +262,14 @@ export function updatePose(dt, pose) {
 
   sway += state.tickle * Math.sin(time * 22) * 0.05;
   if (state.walking) sway += Math.sin(state.stride) * 0.05;
+  if (state.carry > 0.05) sway += state.carrySway;
   if (state.motionSeen) sway += clamp(-state.tiltX * 0.015, -0.12, 0.12);
   state.sway = damp(state.sway, state.calm ? 0 : sway, 20, dt);
   yawGroup.rotation.z = state.sway;
 
   tripPivot.rotation.x = damp(tripPivot.rotation.x, trip, trip > 0 ? 14 : 4, dt);
   state.walkBob = damp(state.walkBob, state.walking ? Math.abs(Math.sin(state.stride)) * 0.06 : 0, 20, dt);
-  root.position.y = state.hopHeight + state.walkBob;
+  root.position.y = state.hopHeight + state.walkBob + state.carry;
 
   state.nextBlink -= dt;
   state.blinkLeft = Math.max(0, state.blinkLeft - dt);

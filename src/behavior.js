@@ -82,7 +82,7 @@ function fallAsleep() {
 }
 
 // He stays inside this circle, which is what keeps him out of the plants on the rim.
-function clampToWalkArea(position) {
+export function clampToWalkArea(position) {
   const distance = Math.hypot(position.x, position.z);
   if (distance > WALK_LIMIT) {
     position.x *= WALK_LIMIT / distance;
@@ -436,6 +436,62 @@ export function tapFloor(point) {
     walkTo(point.x, point.z, 1.7);
     if (Math.random() < 0.6) {
       say(pick(state.photoMode ? ['here?', 'for the photo!', '📸 coming!'] : ['coming!', 'on my way!', '👀', 'wait for me!']));
+    }
+  }
+}
+
+// Carry
+
+const CARRY_HEIGHT = 1.15;
+
+// Called by input.js when the player holds a finger on him: up he goes, legs dangling.
+export function carryClawd() {
+  if (state.mode === 'spin' || state.mode === 'dizzy' || state.cookie) return false;
+  noteActivity();
+  wake();
+  cancelQuest();
+  if (state.mode !== 'idle') setMode('idle');
+  state.walkTarget = null;
+  state.carried = true;
+  state.carryVel = 0;
+  state.carrySway = 0;
+  say(pick(['up we go!', 'whoa—', 'wheee!', 'am i flying?']), 1.2);
+  sfx.squeak();
+  state.joy = Math.max(state.joy, 0.5);
+  return true;
+}
+
+// Called when the finger lifts: gravity takes over and he lands with a squash.
+export function dropClawd() {
+  if (!state.carried) return;
+  state.carried = false;
+  state.carryVel = -0.4;
+}
+
+function updateCarry(dt) {
+  state.carrySway = damp(state.carrySway, 0, 5, dt);
+  if (state.carried) {
+    state.carry = damp(state.carry, CARRY_HEIGHT, 9, dt);
+    return;
+  }
+  if (state.carry <= 0 && Math.abs(state.carryVel) < 0.01) {
+    state.carry = 0;
+    state.carryVel = 0;
+    return;
+  }
+  state.carryVel -= 16 * dt;
+  state.carry += state.carryVel * dt;
+  if (state.carry > 0) return;
+  const impact = -state.carryVel;
+  state.carry = 0;
+  state.carryVel = 0;
+  if (impact > 1.2) {
+    state.squashVel -= Math.min(impact * 0.7, 6);
+    joltHat(impact * 1.2);
+    if (impact > 3) {
+      sfx.thud();
+      say(pick(['oof', 'wheee!', 'again!!', 'my legs…']), 1.2);
+      state.joy = Math.max(state.joy, 0.8);
     }
   }
 }
@@ -984,6 +1040,7 @@ function updatePhotoPose(dt, pose) {
 // Runs one frame of decisions and returns the pose targets for clawd.js.
 export function updateBehavior(dt) {
   updateFeelings(dt);
+  updateCarry(dt);
   const clingy = (state.clingy = state.happiness > 80 && !state.sulking);
   if (state.mode === 'idle' && !state.photoMode && !state.cookie && !state.walkTarget && !state.grab && state.time - state.lastActivity > (state.isNight ? 14 : 30)) {
     fallAsleep();

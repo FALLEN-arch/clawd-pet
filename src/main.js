@@ -29,7 +29,9 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // The camera trails Clawd, keeping its offset from the orbit target.
+// While he is being dragged around, the camera stays put so the drag reads as him moving.
 function followClawd(dt) {
+  if (state.grab) return;
   const x = damp(controls.target.x, root.position.x * 0.8, 2, dt);
   const z = damp(controls.target.z, root.position.z * 0.8, 2, dt);
   camera.position.x += x - controls.target.x;

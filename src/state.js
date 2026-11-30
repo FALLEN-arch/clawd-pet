@@ -38,6 +38,13 @@ export const state = {
   sway: 0,
   hatJolt: { x: 0, z: 0, vx: 0, vz: 0 },
 
+  // Being picked up: carry is the height above his feet, damped up while held,
+  // then falls under gravity after the release.
+  carried: false,
+  carry: 0,
+  carryVel: 0,
+  carrySway: 0,
+
   // Idle life
   lastActivity: 0,
   nextFidget: 3,

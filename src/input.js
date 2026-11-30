@@ -1,22 +1,47 @@
 // Pointer, keyboard and device-motion input.
-import { Vector2 } from 'three';
+import { Plane, Vector2, Vector3 } from 'three';
 import { unlockAudio } from './audio.js';
-import { boop, floorPointAt, noteActivity, partAt, pet, shake, tapFloor, wake } from './behavior.js';
-import { state } from './state.js';
+import {
+  boop, carryClawd, clampToWalkArea, dropClawd, floorPointAt, noteActivity, partAt, pet, shake, tapFloor, wake,
+} from './behavior.js';
+import { root } from './clawd.js';
+import { clamp, state } from './state.js';
 import { setMotionStatus } from './ui.js';
-import { canvas, controls } from './world.js';
+import { camera, canvas, controls, raycaster } from './world.js';
 
 const TAP_TRAVEL = 8;
+const LIFT_HOLD = 280; // ms of holding still before he gets picked up
+const LIFT_TRAVEL = 12; // px of movement that cancels the hold
 const ndc = new Vector2();
+const carryPlane = new Plane(new Vector3(0, 1, 0), 0);
 
 function toNdc(event, out) {
   const rect = canvas.getBoundingClientRect();
   return out.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
 }
 
+// Where the finger points on a horizontal plane at chest height, so dragging
+// moves him in the world at the same pace as the finger on screen.
+function carryPointAt(ndcPoint, planeY) {
+  carryPlane.constant = -planeY;
+  raycaster.setFromCamera(ndcPoint, camera);
+  const point = new Vector3();
+  return raycaster.ray.intersectPlane(carryPlane, point) ? point : null;
+}
+
+function startCarry(grab) {
+  if (state.grab !== grab || grab.lifted || grab.moved >= LIFT_TRAVEL || state.photoMode) return;
+  if (!carryClawd()) return;
+  grab.lifted = true;
+  grab.planeY = 1.9;
+  grab.lastWorld = carryPointAt(state.pointer, grab.planeY);
+  canvas.style.cursor = 'grabbing';
+}
+
 function onPointerDown(event) {
   unlockAudio();
   state.pointerType = event.pointerType;
+  toNdc(event, state.pointer);
   const hit = partAt(toNdc(event, ndc));
   if (!hit) {
     state.floorPress = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now(), moved: 0 };
@@ -27,7 +52,7 @@ function onPointerDown(event) {
     canvas.setPointerCapture(event.pointerId);
   } catch {}
   const woke = wake();
-  state.grab = {
+  const grab = (state.grab = {
     id: event.pointerId,
     lastX: event.clientX,
     lastY: event.clientY,
@@ -38,7 +63,10 @@ function onPointerDown(event) {
     woke,
     lastSign: 0,
     reversals: [],
-  };
+    lifted: false,
+  });
+  // Holding a finger still on him picks him up; strokes and wiggles still pet.
+  grab.liftTimer = setTimeout(() => startCarry(grab), LIFT_HOLD);
   canvas.style.cursor = 'grabbing';
   noteActivity();
 }
@@ -60,6 +88,21 @@ function onPointerMove(event) {
     return;
   }
   if (event.pointerId !== grab.id) return;
+
+  // Once lifted, he rides the finger instead of being petted.
+  if (grab.lifted) {
+    const point = carryPointAt(toNdc(event, ndc), grab.planeY);
+    if (point && grab.lastWorld) {
+      const dx = point.x - grab.lastWorld.x;
+      const dz = point.z - grab.lastWorld.z;
+      root.position.x += dx;
+      root.position.z += dz;
+      clampToWalkArea(root.position);
+      state.carrySway = clamp(-dx * 1.4, -0.4, 0.4);
+    }
+    grab.lastWorld = point;
+    return;
+  }
 
   const dx = event.clientX - grab.lastX;
   const dy = event.clientY - grab.lastY;
@@ -97,7 +140,9 @@ function onPointerEnd(event) {
   }
   const grab = state.grab;
   if (!grab || event.pointerId !== grab.id) return;
-  if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < 450 && !grab.woke) boop(grab.hit);
+  clearTimeout(grab.liftTimer);
+  if (grab.lifted) dropClawd();
+  else if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < 450 && !grab.woke) boop(grab.hit);
   state.grab = null;
   controls.enabled = true;
   canvas.style.cursor = '';

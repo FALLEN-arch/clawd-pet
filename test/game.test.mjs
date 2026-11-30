@@ -793,3 +793,47 @@ test('the speech bubble never covers the status card', async () => {
   assert.equal(overlap, null, JSON.stringify(overlap));
   await page.context().close();
 });
+
+test('holding still on him picks him up, dragging carries him and releasing drops him', async () => {
+  const page = await openGame();
+  const spot = await page.evaluate(() => {
+    __clawd.state.nextFidget = 99;
+    __step(60);
+    const { body, camera } = __clawd;
+    const point = body.localToWorld(new camera.position.constructor(0, 0.8, 0)).project(camera);
+    return { x: (point.x * 0.5 + 0.5) * innerWidth, y: (-point.y * 0.5 + 0.5) * innerHeight };
+  });
+
+  // A quick stroke still only pets: the hold timer needs 280ms of stillness.
+  await page.mouse.move(spot.x, spot.y);
+  await page.mouse.down();
+  await page.mouse.move(spot.x + 40, spot.y);
+  await page.evaluate(() => __step(2));
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => __clawd.state.carried), false, 'a stroke picked him up');
+
+  await page.mouse.move(spot.x, spot.y);
+  await page.mouse.down();
+  await page.evaluate(() => __step(30));
+  const lifted = await page.evaluate(() => ({ carried: __clawd.state.carried, carry: __clawd.state.carry }));
+  assert.equal(lifted.carried, true, 'holding still did not pick him up');
+  assert.ok(lifted.carry > 0.8, `he only rose ${lifted.carry.toFixed(2)}`);
+
+  const startX = await page.evaluate(() => __clawd.root.position.x);
+  for (let i = 1; i <= 6; i++) {
+    await page.mouse.move(spot.x + i * 30, spot.y);
+    await page.evaluate(() => __step(1));
+  }
+  const carried = await page.evaluate(() => ({ x: __clawd.root.position.x, carried: __clawd.state.carried }));
+  assert.equal(carried.carried, true, 'dragging dropped him early');
+  assert.ok(Math.abs(carried.x - startX) > 0.2, `drag moved him only ${(carried.x - startX).toFixed(2)}`);
+
+  await page.mouse.up();
+  await page.evaluate(() => __step(180));
+  const landed = await page.evaluate(() => ({ carried: __clawd.state.carried, carry: __clawd.state.carry, y: __clawd.root.position.y }));
+  assert.equal(landed.carried, false);
+  assert.equal(landed.carry, 0, `he stopped ${landed.carry.toFixed(2)} above the floor`);
+  assert.ok(Math.abs(landed.y) < 0.01, `root y is ${landed.y.toFixed(3)} after landing`);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
