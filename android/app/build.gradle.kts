@@ -7,11 +7,11 @@ plugins {
 val repoRoot = rootDir.parentFile
 
 android {
-    namespace = "io.github.ravindu644.clawd"
+    namespace = "io.github.fallenarch.clawd"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.ravindu644.clawd"
+        applicationId = "io.github.fallenarch.clawd"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
@@ -20,7 +20,8 @@ android {
 
     signingConfigs {
         // A debug keystore kept in the project so the build works even where
-        // ~/.android is not writable. Generated once; see android/.gitignore.
+        // ~/.android is not writable, and so CI produces APKs with the same
+        // signature as local ones (installs can update each other).
         create("dev") {
             storeFile = rootDir.resolve("debug.keystore")
             storePassword = "android"
@@ -35,6 +36,9 @@ android {
         }
         release {
             isMinifyEnabled = false
+            // Release builds reuse the same key until a real one is provided,
+            // so a signed release can always upgrade the installed app.
+            signingConfig = signingConfigs.getByName("dev")
         }
     }
 

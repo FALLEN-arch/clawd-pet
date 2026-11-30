@@ -1,4 +1,4 @@
-package io.github.ravindu644.clawd
+package io.github.fallenarch.clawd
 
 import android.annotation.SuppressLint
 import android.app.Activity
