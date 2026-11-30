@@ -5,10 +5,11 @@ import { body, root, updatePose, yawGroup } from './clawd.js';
 import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
+import { frameGate, updatePerf } from './perf.js';
 import { currentHour, damp, save, state } from './state.js';
 import { initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
 import { initWeather, updateWeather } from './weather.js';
-import { camera, centerSkyOnCamera, clock, controls, renderer, scene, sunLight, updateDayCycle, updateFireflies } from './world.js';
+import { camera, centerSkyOnCamera, controls, renderer, scene, sunLight, updateDayCycle, updateFireflies } from './world.js';
 
 initUI();
 initPhoto();
@@ -77,9 +78,14 @@ function tick(dt) {
 }
 
 document.getElementById('loading').remove();
-renderer.setAnimationLoop(() => {
-  tick(Math.min(clock.getDelta(), 0.05));
+renderer.setAnimationLoop((time) => {
+  // frameGate returns 0 on display frames we skip (high-refresh screens) and
+  // otherwise the seconds since the last simulated frame.
+  const dt = frameGate(time);
+  if (!dt) return;
+  tick(Math.min(dt, 0.05));
   renderer.render(scene, camera);
+  updatePerf(dt, renderer);
 });
 
 setTimeout(greet, 600);

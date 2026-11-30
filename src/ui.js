@@ -6,6 +6,7 @@ import { haptic } from './haptics.js';
 import { BODY_HEIGHT, body, LEG_LENGTH, wearFace, wearHand, wearHat, worldPoint } from './clawd.js';
 import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FACES, HAND_LINES, HANDS, HAT_LINES, HATS } from './outfits.js';
 import { spawnHearts, spawnSprite, starTexture } from './particles.js';
+import { perf } from './perf.js';
 import { closePhoto, photoIsOpen } from './photo.js';
 import { clamp, currentHour, damp, friendshipLevel, pick, rand, save, state, writeSave } from './state.js';
 import { onWeatherChange, setWeather, WEATHERS } from './weather.js';
@@ -22,6 +23,8 @@ const timeLabel = $('timeLabel');
 const autoWeatherButton = $('autoWeather');
 const soundButton = $('soundBtn');
 const hapticsButton = $('hapticsBtn');
+const perfButton = $('perfBtn');
+const perfBox = $('perf');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
 const hud = document.querySelector('.hud');
@@ -30,6 +33,23 @@ let hintDismissed = false;
 let clockText = '';
 let bubbleWidth = 0;
 let bubbleHeight = 0;
+let cardRect = null;
+let cardRectAt = -9;
+let moodWidth = '';
+let perfTextAt = 0;
+
+// The status card is fixed; re-measuring it every frame forces a layout flush
+// in the middle of the render loop. Cache it and refresh only occasionally.
+function cardBounds() {
+  if (!cardRect || state.time - cardRectAt > 0.75) {
+    const rect = hud.getBoundingClientRect();
+    cardRect = { right: rect.right, bottom: rect.bottom };
+    cardRectAt = state.time;
+  }
+  return cardRect;
+}
+
+addEventListener('resize', () => (cardRect = null));
 
 export function say(text, seconds = 1.4) {
   bubble.textContent = text;
@@ -195,6 +215,12 @@ function syncHapticsButton() {
   hapticsButton.classList.toggle('on', save.haptics);
 }
 
+function syncPerfButton() {
+  perfButton.textContent = save.showPerf ? '📊 On' : '📊 Off';
+  perfButton.classList.toggle('on', save.showPerf);
+  perfBox.classList.toggle('show', save.showPerf);
+}
+
 export function syncTimeControls() {
   autoTimeButton.classList.toggle('on', state.autoTime);
   autoTimeButton.textContent = state.autoTime ? '⏱ Auto' : '⏱ Manual';
@@ -314,6 +340,12 @@ export function initUI() {
     persist();
     haptic(25);
   });
+  syncPerfButton();
+  perfButton.addEventListener('click', () => {
+    save.showPerf = !save.showPerf;
+    syncPerfButton();
+    persist();
+  });
 
   makeChips($('weatherChips'), WEATHERS, save.autoWeather ? null : save.weather, (id) => {
     if (save.autoWeather) {
@@ -416,6 +448,7 @@ const hatHeight = () => (save.hat === 'wizard' ? 1.1 : save.hat === 'party' ? 0.
 const screenY = (y) => (-body.localToWorld(viewCenter.set(0, y, 0)).project(camera).y * 0.5 + 0.5) * innerHeight;
 
 export function updateViewShift(dt) {
+  const prevZoom = camera.zoom;
   let shift = 0;
   let zoom = 1;
   if (openedSheet) {
@@ -431,27 +464,37 @@ export function updateViewShift(dt) {
   camera.zoom = state.calm ? zoom : damp(camera.zoom, zoom, 8, dt);
   if (state.viewShift > 0.5) camera.setViewOffset(innerWidth, innerHeight, 0, state.viewShift, innerWidth, innerHeight);
   else if (camera.view) camera.clearViewOffset();
-  camera.updateProjectionMatrix();
+  // Only rebuild the projection when the zoom actually moved; setViewOffset and
+  // its clear already rebuild it themselves.
+  if (camera.zoom !== prevZoom) camera.updateProjectionMatrix();
 }
 
 export function updateHud(dt, hour) {
   state.bubbleLeft -= dt;
   if (state.bubbleLeft <= 0) bubble.classList.remove('show');
-  bubbleAnchor.set(0, BODY_HEIGHT + 0.55 + hatHeight(), 0);
-  body.localToWorld(bubbleAnchor);
-  bubbleAnchor.project(camera);
-  const pop = 1 + Math.max(0, 0.15 - state.bubbleAge) * 2;
-  const margin = 8;
-  const x = clamp((bubbleAnchor.x * 0.5 + 0.5) * innerWidth, bubbleWidth / 2 + margin, innerWidth - bubbleWidth / 2 - margin);
-  let y = Math.max((-bubbleAnchor.y * 0.5 + 0.5) * innerHeight, bubbleHeight + margin);
-  // Keep clear of the status card when the bubble would sit across it.
-  const card = hud.getBoundingClientRect();
-  if (!state.photoMode && x - bubbleWidth / 2 < card.right + margin) y = Math.max(y, card.bottom + margin + bubbleHeight);
-  bubble.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${pop})`;
+  // Nothing to position while the bubble is hidden; skip the projection and
+  // the style write entirely.
+  if (state.bubbleLeft > 0) {
+    bubbleAnchor.set(0, BODY_HEIGHT + 0.55 + hatHeight(), 0);
+    body.localToWorld(bubbleAnchor);
+    bubbleAnchor.project(camera);
+    const pop = 1 + Math.max(0, 0.15 - state.bubbleAge) * 2;
+    const margin = 8;
+    const x = clamp((bubbleAnchor.x * 0.5 + 0.5) * innerWidth, bubbleWidth / 2 + margin, innerWidth - bubbleWidth / 2 - margin);
+    let y = Math.max((-bubbleAnchor.y * 0.5 + 0.5) * innerHeight, bubbleHeight + margin);
+    // Keep clear of the status card when the bubble would sit across it.
+    const card = cardBounds();
+    if (!state.photoMode && x - bubbleWidth / 2 < card.right + margin) y = Math.max(y, card.bottom + margin + bubbleHeight);
+    bubble.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%) scale(${pop})`;
+  }
 
   const mood = currentMood();
   if (moodText.textContent !== mood) moodText.textContent = mood;
-  moodFill.style.width = state.happiness.toFixed(1) + '%';
+  const width = state.happiness.toFixed(1) + '%';
+  if (width !== moodWidth) {
+    moodWidth = width;
+    moodFill.style.width = width;
+  }
 
   const icon = state.day > 0.75 ? '☀️ ' : state.night > 0.75 ? '🌙 ' : hour < 12 ? '🌅 ' : '🌇 ';
   const clock = icon + formatHour(hour);
@@ -462,5 +505,10 @@ export function updateHud(dt, hour) {
       timeLabel.textContent = formatHour(hour);
       timeSlider.value = hour;
     }
+  }
+
+  if (save.showPerf && state.time - perfTextAt > 0.4) {
+    perfTextAt = state.time;
+    perfBox.textContent = `${perf.fps} fps · ${perf.ms.toFixed(1)} ms · ${perf.scale.toFixed(2)}x · ${perf.calls} calls`;
   }
 }

@@ -154,6 +154,7 @@ export const save = {
   photos: 0,
   sound: true,
   haptics: true,
+  showPerf: false,
   bond: 0,
   hat: 'none',
   face: 'none',

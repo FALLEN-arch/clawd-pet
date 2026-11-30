@@ -2,12 +2,13 @@
 import {
   AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, CircleGeometry, Clock, Color,
   CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Fog, Group, HemisphereLight, MathUtils,
-  Mesh, MeshStandardMaterial, PCFSoftShadowMap, ACESFilmicToneMapping, PerspectiveCamera, PointLight, Points,
+  Mesh, MeshStandardMaterial, PCFShadowMap, ACESFilmicToneMapping, PerspectiveCamera, PointLight, Points,
   PointsMaterial, Raycaster, RingGeometry, SRGBColorSpace, Scene, ShaderMaterial, SphereGeometry, Sprite,
   SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { coarse, pixelRatio } from './perf.js';
 import { rand, smoothstep, state } from './state.js';
 
 export const FLOOR_Y = 0.06;
@@ -42,7 +43,9 @@ export function disposeObject(object, keep = []) {
 
 function createRenderer() {
   try {
-    return new WebGLRenderer({ antialias: true });
+    // Phones already run above 1x device pixels, so MSAA buys little there and
+    // costs a full multisample resolve every frame.
+    return new WebGLRenderer({ antialias: !coarse, powerPreference: 'high-performance', stencil: false });
   } catch (error) {
     document.body.classList.add('no-webgl');
     document.getElementById('loading').textContent = "Clawd needs WebGL to draw his rug, and this browser can't run it.";
@@ -51,10 +54,10 @@ function createRenderer() {
 }
 
 export const renderer = createRenderer();
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = PCFSoftShadowMap;
+renderer.shadowMap.type = PCFShadowMap;
 renderer.toneMapping = ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.domElement.setAttribute('aria-label', 'Clawd, a small orange creature, on his rug');
@@ -196,8 +199,10 @@ const skyLight = new HemisphereLight(0xfff6ea, 0xd6c4ae, 1.15);
 scene.add(skyLight);
 export const sunLight = new DirectionalLight(0xffffff, 2.3);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
-Object.assign(sunLight.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 });
+// 1024 over the same footprint is still ~57 texels per world unit, plenty for
+// soft-edged shadows at this art scale, and a quarter of the shadow fill.
+sunLight.shadow.mapSize.set(1024, 1024);
+Object.assign(sunLight.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 28 });
 sunLight.shadow.camera.updateProjectionMatrix();
 sunLight.shadow.bias = -4e-4;
 sunLight.shadow.normalBias = 0.02;

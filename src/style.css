@@ -12,6 +12,12 @@ html,body{height:100%;overflow:hidden;background:#BBD6F0;color:var(--ink);
 
 .hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;transition:opacity .3s}
 .card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid var(--ink);border-radius:14px;padding:10px 14px;box-shadow:4px 4px 0 var(--ink)}
+/* A live backdrop blur over the WebGL canvas is re-composited every frame, which
+   phones pay for dearly. Same cream, just solid enough not to need it. */
+@media (hover:none),(pointer:coarse){.card{background:rgba(255,252,247,.93);backdrop-filter:none;-webkit-backdrop-filter:none}}
+#perf{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:20;display:none;pointer-events:none;
+      font-size:11px;font-weight:700;color:#fff;background:rgba(43,33,24,.82);border-radius:8px;padding:6px 8px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+#perf.show{display:block}
 .name{font-weight:800;font-size:13px;letter-spacing:.18em;display:flex;align-items:center;gap:8px}
 .name i{display:inline-block;width:10px;height:10px;background:var(--orange);border-radius:2px}
 .name span{margin-left:auto;letter-spacing:.04em;font-size:11px;font-weight:700;background:var(--ink);color:#fff;border-radius:6px;padding:2px 6px}

@@ -55,6 +55,9 @@
   <h3>HAPTICS</h3>
   <div class="row"><button id="hapticsBtn">📳 On</button></div>
   <p class="note">Little buzzes when you pet, boop or pick him up, and when he lands.</p>
+  <h3>PERFORMANCE</h3>
+  <div class="row"><button id="perfBtn">📊 Off</button></div>
+  <p class="note">Shows frame rate and the resolution scale he is drawing at. Handy if he feels sluggish.</p>
   <h3>ABOUT</h3>
   <p class="note" id="about">An unofficial fan project, not affiliated with, sponsored by or endorsed by Anthropic. The Clawd character is the property of Anthropic, and “Claude” and “Clawd” are trademarks of Anthropic.</p>
   <div class="row" style="margin-top:8px"><a class="link" id="sourceLink" href="https://github.com/FALLEN-arch/clawd-pet" target="_blank" rel="noopener">Source on GitHub</a></div>
@@ -72,6 +75,7 @@
   </div>
 </div>
 <div id="flash"></div>
+<div id="perf" aria-live="off"></div>
 <div id="modal"><div class="box">
   <img id="photoImg" alt="Photo of Clawd">
   <div class="row"><button class="primary" id="savePhoto">⬇ Save</button><button id="closePhoto">Done</button></div>
