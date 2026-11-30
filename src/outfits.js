@@ -294,7 +294,8 @@ export function buildHandItem(id) {
     const canopyClosed = new Mesh(new ConeGeometry(0.16, 0.6, 12, 1, true), canopy);
     canopyClosed.position.y = 0.85;
     const handle = new Mesh(new TorusGeometry(0.09, 0.022, 8, 16, Math.PI * 1.4), standard(0xb85e40, { roughness: 0.5 }));
-    handle.position.set(0, -0.06, 0.07);
+    handle.position.set(0, 0, 0.07);
+    handle.rotation.set(0, 0, -0.35);
     item.add(shaft, canopyClosed, handle);
     // Weather (or anything) can swap in a wide open canopy via userData.open().
     item.userData.open = () => {
@@ -316,16 +317,16 @@ export function buildHandItem(id) {
     // A coffee mug with a little handle, cradled in his paw.
     const mugMat = standard(0xf4efe6, { roughness: 0.4 });
     const mug = new Mesh(new CylinderGeometry(0.16, 0.14, 0.26, 20), mugMat);
-    mug.position.y = 0.13;
+    mug.position.set(0.1, 0.13, -0.04);
     mug.castShadow = true;
     const coffee = new Mesh(
       new CircleGeometry(0.14, 20),
       standard(0x4a2e1e, { roughness: 0.25 }),
     );
     coffee.rotation.x = -Math.PI / 2;
-    coffee.position.y = 0.24;
+    coffee.position.set(0.1, 0.24, -0.04);
     const handle = new Mesh(new TorusGeometry(0.09, 0.03, 8, 16), mugMat);
-    handle.position.set(0.18, 0.13, 0);
+    handle.position.set(0.28, 0.13, -0.04);
     item.add(mug, coffee, handle);
     item.userData.id = 'mug';
   }
