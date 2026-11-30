@@ -7,6 +7,7 @@ import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FA
 import { spawnHearts, spawnSprite, starTexture } from './particles.js';
 import { closePhoto, photoIsOpen } from './photo.js';
 import { clamp, currentHour, damp, friendshipLevel, pick, rand, save, state, writeSave } from './state.js';
+import { onWeatherChange, setWeather, WEATHERS } from './weather.js';
 import { camera } from './world.js';
 
 const $ = (id) => document.getElementById(id);
@@ -17,6 +18,7 @@ const scrim = $('scrim');
 const autoTimeButton = $('autoTime');
 const timeSlider = $('timeSlider');
 const timeLabel = $('timeLabel');
+const autoWeatherButton = $('autoWeather');
 const soundButton = $('soundBtn');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
@@ -193,6 +195,13 @@ export function syncTimeControls() {
   timeLabel.textContent = formatHour(currentHour());
 }
 
+export function syncWeatherControls() {
+  autoWeatherButton.classList.toggle('on', save.autoWeather);
+  autoWeatherButton.textContent = save.autoWeather ? '⏱ Auto' : '⏱ Manual';
+  if (save.autoWeather) selectChip($('weatherChips'), null);
+  else selectChip($('weatherChips'), save.weather);
+}
+
 export function setMotionStatus(text) {
   $('motionStatus').textContent = text || (state.motionSeen ? 'Listening. Shake your phone!' : '');
 }
@@ -292,6 +301,29 @@ export function initUI() {
     }
   });
 
+  makeChips($('weatherChips'), WEATHERS, save.autoWeather ? null : save.weather, (id) => {
+    if (save.autoWeather) {
+      save.autoWeather = false;
+      syncWeatherControls();
+    }
+    setWeather(id);
+    selectChip($('weatherChips'), id);
+  });
+  syncWeatherControls();
+  autoWeatherButton.addEventListener('click', () => {
+    save.autoWeather = !save.autoWeather;
+    syncWeatherControls();
+    persist();
+    if (!save.autoWeather) setWeather(save.weather);
+  });
+  onWeatherChange(({ line }) => {
+    if (state.photoMode) return;
+    noteActivity();
+    wake();
+    say(line, 1.8);
+    sfx.chime();
+  });
+
   autoTimeButton.addEventListener('click', () => {
     state.autoTime = !state.autoTime;
     if (!state.autoTime) state.manualHour = parseFloat(timeSlider.value);
@@ -338,7 +370,7 @@ export function initUI() {
 }
 
 function currentMood() {
-  const { butterfly, clingy, happiness, isNight, mode } = state;
+  const { butterfly, clingy, flake, gloom, happiness, isNight, mode } = state;
   if (mode === 'sleep') return isNight ? 'sound asleep 🌙' : 'snoozing 💤';
   if (state.sulking) return 'sulking 😤 (pet him?)';
   if (mode === 'dance') return 'vibing 🎶';
@@ -354,6 +386,9 @@ function currentMood() {
   if (state.purr > 0.3) return 'loving the pets ✨';
   if (state.walking) return 'on a stroll 🐾';
   if (clingy) return state.pointerType === 'mouse' ? 'clingy 🧡 follows you' : 'clingy 🧡';
+  const umbrellaUp = save.hand === 'umbrella' && gloom > 0.5;
+  if (gloom > 0.5 && flake < 0.5) return umbrellaUp ? 'comfy under the umbrella ☂️' : 'dodging the rain 🌧';
+  if (flake > 0.5) return 'snow day!! ⛄';
   if (happiness > 55) return isNight ? 'cozy 🌙' : 'content ☺';
   if (happiness > 25) return isNight ? 'a bit sleepy' : 'just chillin';
   return 'kinda lonely… pet me?';

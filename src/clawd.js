@@ -158,6 +158,8 @@ export function wearHand(id) {
   handSocket.add(handItem);
   // Retracted while he sleeps, out and glowing when he is awake.
   igniteHandItem(state.mode !== 'sleep');
+  // A fresh umbrella matches the current weather.
+  setHandWeather(state.weather);
 }
 
 // The saber's blade pulls in while he sleeps and swings back out on waking.
@@ -165,6 +167,13 @@ export function igniteHandItem(on) {
   if (!handItem || !handItem.userData.blade) return;
   handItem.userData.blade.visible = on;
   handItem.userData.tip.visible = on;
+}
+
+// The umbrella unfurls in rain and furles when it clears.
+export function setHandWeather(weather) {
+  if (!handItem || !handItem.userData.open) return;
+  if (weather === 'rain') handItem.userData.open();
+  else handItem.userData.close();
 }
 
 wearHat(save.hat);

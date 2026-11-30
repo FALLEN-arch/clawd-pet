@@ -1,5 +1,5 @@
 // Boot and the frame loop.
-import { updatePurr } from './audio.js';
+import { updatePurr, updateRain } from './audio.js';
 import { greet, setMode, shake, startQuest, updateBehavior, walkTo } from './behavior.js';
 import { body, root, updatePose, yawGroup } from './clawd.js';
 import { initInput } from './input.js';
@@ -7,11 +7,13 @@ import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.
 import { initPhoto } from './photo.js';
 import { currentHour, damp, save, state } from './state.js';
 import { initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
+import { initWeather, updateWeather } from './weather.js';
 import { camera, centerSkyOnCamera, clock, controls, renderer, scene, sunLight, updateDayCycle, updateFireflies } from './world.js';
 
 initUI();
 initPhoto();
 initInput();
+initWeather();
 
 function setHour(hour) {
   state.autoTime = false;
@@ -44,8 +46,10 @@ function tick(dt) {
   const pose = updateBehavior(dt);
   updatePose(dt, pose);
   updateFireflies();
+  updateWeather(dt);
   updateParticles(dt);
   updatePurr();
+  updateRain();
 
   // Everything drawn relative to the camera comes after this, so nothing lags it by a frame.
   followClawd(dt);

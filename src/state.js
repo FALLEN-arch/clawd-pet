@@ -67,6 +67,12 @@ export const state = {
   autoTime: true,
   manualHour: 12,
 
+  // Weather (gloom 0..1 pulls the sky gray; flake 0..1 drives snow)
+  weather: 'clear',
+  gloom: 0,
+  flake: 0,
+  weatherLeft: 120,
+
   // Pointer
   pointer: new Vector2(),
   pointerType: 'mouse',
@@ -129,6 +135,8 @@ export const save = {
   hat: 'none',
   face: 'none',
   hand: 'none',
+  weather: 'clear',
+  autoWeather: true,
   happy: 55,
   lastSeen: 0,
 };

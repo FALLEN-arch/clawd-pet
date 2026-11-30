@@ -326,6 +326,8 @@ const SKY_DAY = new Color('#FFF6EA');
 const SKY_NIGHT = new Color('#93A2DC');
 const FLOOR_DAY = new Color('#D6C4AE');
 const FLOOR_NIGHT = new Color('#545978');
+const GLOOM_SKY = new Color('#5A6373');
+const GLOOM_FLOOR = new Color('#8A8E96');
 // At night the main light comes from behind the lamp, so shadows fall away from its glow.
 const NIGHT_LIGHT_DIR = new Vector3(2.5, 3, -2.9).normalize();
 const sunDir = new Vector3();
@@ -339,6 +341,12 @@ export function updateDayCycle(hour) {
   const mix = (hour - SKY_KEYS[key][0]) / (SKY_KEYS[key + 1][0] - SKY_KEYS[key][0]);
   skyUniforms.top.value.set(SKY_KEYS[key][1]).lerp(scratchColor.set(SKY_KEYS[key + 1][1]), mix);
   skyUniforms.bottom.value.set(SKY_KEYS[key][2]).lerp(scratchColor.set(SKY_KEYS[key + 1][2]), mix);
+  // Weather pulls both sky stops toward a gray overcast.
+  const gloom = state.gloom;
+  if (gloom > 0.001) {
+    skyUniforms.top.value.lerp(GLOOM_SKY, gloom * 0.7);
+    skyUniforms.bottom.value.lerp(GLOOM_SKY, gloom * 0.85);
+  }
   scene.fog.color.copy(skyUniforms.bottom.value);
 
   const sunHeight = Math.sin(((hour - 6) / 12) * Math.PI);
@@ -357,17 +365,21 @@ export function updateDayCycle(hour) {
 
   const lowSun = 1 - smoothstep(sunHeight, 0.05, 0.45);
   sunLight.color.copy(WHITE).lerp(SUNSET, lowSun * 0.85).lerp(MOONLIGHT, state.night);
-  sunLight.intensity = 2.3 * state.day + 1 * state.night;
+  sunLight.intensity = (2.3 * state.day + 1 * state.night) * (1 - gloom * 0.55);
   skyLight.color.copy(SKY_DAY).lerp(SKY_NIGHT, state.night);
   skyLight.groundColor.copy(FLOOR_DAY).lerp(FLOOR_NIGHT, state.night);
-  skyLight.intensity = 1.15 * state.day + 1.5 * state.night;
-  backLight.intensity = 0.9 * state.day + 0.25 * state.night;
+  if (gloom > 0.001) {
+    skyLight.color.lerp(GLOOM_SKY, gloom * 0.6);
+    skyLight.groundColor.lerp(GLOOM_FLOOR, gloom * 0.5);
+  }
+  skyLight.intensity = (1.15 * state.day + 1.5 * state.night) * (1 + gloom * 0.15);
+  backLight.intensity = (0.9 * state.day + 0.25 * state.night) * (1 - gloom * 0.4);
   nightFill.intensity = 1.1 * state.night;
 
-  sun.material.opacity = smoothstep(sunDir.y, -0.08, 0.05);
+  sun.material.opacity = smoothstep(sunDir.y, -0.08, 0.05) * (1 - gloom);
   sun.material.color.copy(scratchColor.set('#FFF1D6').lerp(SUNSET, lowSun));
-  moon.material.opacity = smoothstep(moonDir.y, -0.05, 0.1) * smoothstep(state.night, 0.2, 0.8);
-  starMaterial.opacity = smoothstep(state.night, 0.4, 1) * 0.9;
+  moon.material.opacity = smoothstep(moonDir.y, -0.05, 0.1) * smoothstep(state.night, 0.2, 0.8) * (1 - gloom * 0.6);
+  starMaterial.opacity = smoothstep(state.night, 0.4, 1) * 0.9 * (1 - gloom);
   lampLight.intensity = state.night * 18;
   shadeMaterial.emissiveIntensity = state.night * 1.4;
   lampGlow.material.opacity = state.night * 0.5;

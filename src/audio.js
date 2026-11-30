@@ -68,6 +68,35 @@ function noise(duration, freq, vol, delay = 0) {
   source.start(start, rand(0, 0.25), duration + 0.02);
 }
 
+// Rain ambience: a looping low-passed noise bed whose level follows state.gloom.
+let rainVoice = null;
+export function updateRain() {
+  if (!context) return;
+  const level = save.sound && unlocked && !document.hidden ? state.gloom * 0.035 : 0;
+  if (!rainVoice) {
+    if (level < 0.0005) return;
+    const ctx = context;
+    if (!noiseBuffer) {
+      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    source.buffer = noiseBuffer;
+    source.loop = true;
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    filter.Q.value = 0.4;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.start();
+    rainVoice = { gain };
+  }
+  rainVoice.gain.gain.setTargetAtTime(level, context.currentTime, 0.4);
+}
+
 export const sfx = {
   boop: () => tone(560, 0.2, { slide: 0.45, vol: 0.22 }),
   pat: () => tone(420, 0.16, { slide: 0.7, vol: 0.12, type: 'triangle' }),
