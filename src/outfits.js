@@ -3,6 +3,7 @@ import {
   Box3, CircleGeometry, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Group, HemisphereLight, IcosahedronGeometry, Mesh,
   MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, TorusGeometry, Vector3,
 } from 'three';
+import { sfx } from './audio.js';
 import { canvasTexture, disposeObject, leafMaterial, roundedBox, standard, stemMaterial } from './world.js';
 
 export const HATS = [
@@ -277,11 +278,23 @@ export function buildHandItem(id) {
     );
     string.position.y = 0.4;
     item.add(knot, balloon, string);
+    let boingIn = 5 + Math.random() * 5;
+    let wobble = 0;
     item.userData.animate = (dt, time) => {
       balloon.position.x = Math.sin(time * 1.1) * 0.08;
       balloon.position.z = Math.cos(time * 0.9) * 0.06;
       string.rotation.x = balloon.position.x * 0.4;
       string.rotation.z = -balloon.position.z * 0.4;
+      // Every so often the balloon gives a little rubbery boing.
+      boingIn -= dt;
+      if (boingIn <= 0) {
+        boingIn = 7 + Math.random() * 6;
+        wobble = 1;
+        sfx.boing();
+      }
+      wobble = Math.max(0, wobble - dt * 3.2);
+      const squash = Math.sin(wobble * Math.PI) * wobble;
+      balloon.scale.set(1 + squash * 0.05, 1.18 - squash * 0.08, 1 + squash * 0.05);
     };
   } else if (id === 'umbrella') {
     // A closed umbrella: shaft down along the arm, furled canopy, wooden hook handle.
@@ -328,6 +341,27 @@ export function buildHandItem(id) {
     const handle = new Mesh(new TorusGeometry(0.09, 0.03, 8, 16), mugMat);
     handle.position.set(0.28, 0.13, -0.04);
     item.add(mug, coffee, handle);
+    // Every so often he takes a sip: a small tilt toward himself and a slurp.
+    let sipIn = 6 + Math.random() * 6;
+    let sipTime = -1;
+    item.userData.animate = (dt) => {
+      if (sipTime >= 0) {
+        sipTime += dt;
+        const progress = sipTime / 0.7;
+        item.rotation.x = -Math.sin(Math.min(1, progress) * Math.PI) * 0.45;
+        if (progress >= 1) {
+          sipTime = -1;
+          item.rotation.x = 0;
+        }
+      } else {
+        sipIn -= dt;
+        if (sipIn <= 0) {
+          sipIn = 10 + Math.random() * 10;
+          sipTime = 0;
+          sfx.sip();
+        }
+      }
+    };
     item.userData.id = 'mug';
   }
   return item;

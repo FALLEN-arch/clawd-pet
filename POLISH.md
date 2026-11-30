@@ -19,46 +19,33 @@ Numbered so a fix and a device report can refer to the same thing. Status is
 | P-040 | Back gesture closes a sheet/photo before leaving: the shell now dispatches a **bubbling** Escape (it didn't reach the window listener, so back used to exit the app with a sheet open) and uses `OnBackInvokedDispatcher` on API 33+ instead of the deprecated override | `MainActivity.kt`, `AndroidManifest.xml` (`enableOnBackInvokedCallback`) | VERIFY |
 | P-042 | Coming back from the background: any half-finished lift is released and controls re-enabled (`cancelGrab`), and after a while away he says hello again — "you came back" at 10 min, "I missed you" at 12 h with bond 3+ | `src/main.js`, `src/input.js` (`cancelGrab`), `src/behavior.js` (`welcomeBack`) | VERIFY |
 
+## Pass 3 — Animation
+
+| ID | Item | Where | Status |
+| --- | --- | --- | --- |
+| P-020 | Wind-downs: `state.poseEnergy` eases arm/leg mode animation to the idle pose over the last 0.6 s of a dance, keeps him savouring for 0.6 s after the last bite, and gives the trip a controlled 0.9 s stand-up instead of a damped snap | `src/state.js`, `src/clawd.js`, `src/behavior.js` | VERIFY |
+| P-021 | Hat trails the roll: its rotation now includes `-swayRate * 0.045` (clamped), so swinging him, dancing or shaking leaves the hat a beat behind | `src/clawd.js`, `src/state.js` (`swayRate`, `lastSway`) | VERIFY |
+| P-022 | Petting turns his body toward the finger (`petYaw`, ±0.2 rad) on top of the side lean, drifting back over ~0.3 s once the stroke stops | `src/behavior.js` (`pet`), `src/clawd.js` | VERIFY |
+| P-023 | Blink saccades: 55% of blinks now dart the eyes to a new idle gaze target | `src/clawd.js` | VERIFY |
+
+## Pass 4 — Finish the list
+
+| ID | Item | Where | Status |
+| --- | --- | --- | --- |
+| P-010 | Touch thresholds collected in one block at the top of `input.js` (tap 8 px/450 ms, floor tap 350 ms, hold 280 ms, lift cancel 12 px, wiggle 9 px/750 ms/5 hits, flick 150 ms) | `src/input.js` | DONE |
+| P-011 | Contact shadow: a soft blob under him that appears once he leaves the floor, spreading with height and fading from 0.34 to 0.06 opacity | `src/clawd.js` | VERIFY |
+| P-012 | Multi-touch: while a finger owns him (grab or floor press), later pointers are ignored instead of stealing the grab | `src/input.js` | VERIFY |
+| P-013 | The hat is hittable too (`hatSocket` raycast, reported as `head`), so stroking, booping and long-pressing to pick him up work on the hat | `src/clawd.js`, `src/behavior.js` (`partAt`) | VERIFY |
+| P-030 | Umbrella patter: a band-passed noise layer on top of the rain bed, wobbling on `state.time`, only while `state.umbrellaOpen` (set by `setHandWeather`) | `src/audio.js`, `src/clawd.js`, `src/state.js` | VERIFY |
+| P-031 | Wearables make noise: the mug tilts for a sip and slurps every 10–20 s, the balloon boings and wobbles every 7–13 s | `src/outfits.js`, `src/audio.js` (`sfx.sip`, `sfx.boing`) | VERIFY |
+| P-032 | Purr ducks up to 45 % under rain (`state.gloom`) | `src/audio.js` | VERIFY |
+| P-033 | Footstep variation was already there (`sfx.step` randomises pitch 190–230 Hz) — no change needed | `src/audio.js` | DONE |
+| P-041 | Safe areas: HUD and photo top bar now inset with `env(safe-area-inset-top/left/right)` (bottom was already handled); `viewport-fit=cover` was already set | `src/style.css` | VERIFY |
+| P-043 | Save versioning: `save.version`, a v1→v2 migration hook, and writeSave persists it | `src/state.js` | DONE |
+| P-050 | Per-frame allocation audit: the pose object and the facing/gaze temporaries are reused instead of allocated each frame; particle sprites already pool nothing but spawn only on events | `src/behavior.js` | DONE |
+| P-051 | Pixel ratio was already clamped to 2 on the renderer and the glow texture | `src/world.js` | DONE |
+| P-052 | `npm test` now passes `--test-timeout=240000` so a SwiftShader-slow test fails alone instead of hanging the suite | `package.json` | DONE |
+
 ## Backlog
 
-### Touch / input
-
-| ID | Item | Where |
-| --- | --- | --- |
-| P-010 | Centralize input thresholds (tap 8px/450ms, hold 280ms, wiggle reversals) in one constants block | `src/input.js` |
-| P-011 | Carry: optional blob/contact shadow that thins with height, so he reads as lifted rather than pasted on | `src/clawd.js` |
-| P-012 | Multi-touch: a second finger during a carry should not steal the grab | `src/input.js` |
-| P-013 | Long-press on the hat should also pick him up (hat isn't in `hitMeshes`) | `src/clawd.js`, `src/input.js` |
-
-### Animation
-
-| ID | Item | Where |
-| --- | --- | --- |
-| P-020 | Dance, eat and trip end abruptly — add a short wind-down pose | `src/behavior.js` |
-| P-021 | Hat should lag/jiggle when a carried Clawd is swung | `src/clawd.js` |
-| P-022 | Petting: add a small head/torso nudge toward the finger, not just lean | `src/clawd.js` |
-| P-023 | Blink + gaze saccades (tiny random eye darts between blinks) | `src/clawd.js` |
-
-### Audio
-
-| ID | Item | Where |
-| --- | --- | --- |
-| P-030 | Rain patter on the umbrella while it's open | `src/audio.js`, `src/weather.js` |
-| P-031 | Mug sip and balloon boing ambience/one-shots | `src/audio.js`, `src/outfits.js` |
-| P-032 | Purr ducking under rain and night ambience | `src/audio.js` |
-| P-033 | Footstep variation (avoid the same tick every stride) | `src/audio.js` |
-
-### Device / UI
-
-| ID | Item | Where |
-| --- | --- | --- |
-| P-041 | Notch/safe-area verification (`viewport-fit=cover` is set) | `src/style.css` |
-| P-043 | Save schema version field so future updates can migrate instead of corrupting | `src/state.js` |
-
-### Performance / correctness
-
-| ID | Item | Where |
-| --- | --- | --- |
-| P-050 | Per-frame allocation audit in `tick` (Vector3/array churn), pool particles | `src/main.js`, `src/particles.js` |
-| P-051 | Clamp `renderer.setPixelRatio` on high-DPI phones | `src/world.js` |
-| P-052 | Test suite: per-test timeout and fewer rendered frames; it can't finish under SwiftShader today | `test/game.test.mjs` |
+Empty — the next pass starts from device reports.

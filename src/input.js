@@ -9,9 +9,16 @@ import { clamp, state } from './state.js';
 import { setMotionStatus } from './ui.js';
 import { camera, canvas, controls, raycaster } from './world.js';
 
-const TAP_TRAVEL = 8;
+// Every touch threshold in one place, so a feel tweak is a one-line change.
+const TAP_TRAVEL = 8; // px the finger may wander and still count as a tap
+const TAP_TIME = 450; // ms a tap on him may last
+const FLOOR_TAP_TIME = 350; // ms a tap on the floor may last
 const LIFT_HOLD = 280; // ms of holding still before he gets picked up
 const LIFT_TRAVEL = 12; // px of movement that cancels the hold
+const WIGGLE_HIT = 9; // px of a sideways swing before it counts as a wiggle
+const WIGGLE_WINDOW = 750; // ms the swings must happen within
+const WIGGLE_COUNT = 5; // reversals in that window that shake him
+const FLICK_WINDOW = 150; // ms after moving that a release still throws
 const ndc = new Vector2();
 const carryPlane = new Plane(new Vector3(0, 1, 0), 0);
 
@@ -42,6 +49,8 @@ function startCarry(grab) {
 }
 
 function onPointerDown(event) {
+  // One finger owns him at a time: a second finger must not steal the grab.
+  if (state.grab || state.floorPress) return;
   unlockAudio();
   state.pointerType = event.pointerType;
   toNdc(event, state.pointer);
@@ -124,12 +133,12 @@ function onPointerMove(event) {
   grab.moved += distance;
 
   // Wiggling fast from side to side counts as shaking him.
-  if (Math.abs(dx) > 9) {
+  if (Math.abs(dx) > WIGGLE_HIT) {
     const sign = Math.sign(dx);
     if (grab.lastSign && sign !== grab.lastSign) grab.reversals.push(now);
     grab.lastSign = sign;
-    grab.reversals = grab.reversals.filter((t) => now - t < 750);
-    if (grab.reversals.length >= 5) {
+    grab.reversals = grab.reversals.filter((t) => now - t < WIGGLE_WINDOW);
+    if (grab.reversals.length >= WIGGLE_COUNT) {
       grab.reversals = [];
       shake();
     }
@@ -160,7 +169,7 @@ function onPointerEnd(event) {
   const press = state.floorPress;
   if (press && event.pointerId === press.id) {
     state.floorPress = null;
-    if (press.moved < TAP_TRAVEL && performance.now() - press.t < 350 && event.type === 'pointerup') {
+    if (press.moved < TAP_TRAVEL && performance.now() - press.t < FLOOR_TAP_TIME && event.type === 'pointerup') {
       tapFloor(floorPointAt(toNdc(event, ndc)));
     }
   }
@@ -169,9 +178,9 @@ function onPointerEnd(event) {
   clearTimeout(grab.liftTimer);
   if (grab.lifted) {
     // Held still before letting go means a straight drop, not a throw.
-    const flick = performance.now() - grab.lastMoveT < 150;
+    const flick = performance.now() - grab.lastMoveT < FLICK_WINDOW;
     dropClawd(flick ? grab.velX : 0, flick ? grab.velZ : 0);
-  } else if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < 450 && !grab.woke) boop(grab.hit);
+  } else if (grab.moved < TAP_TRAVEL && performance.now() - grab.t < TAP_TIME && !grab.woke) boop(grab.hit);
   state.grab = null;
   controls.enabled = true;
   canvas.style.cursor = '';

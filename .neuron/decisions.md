@@ -35,3 +35,12 @@ tags: []
 taskId: null
 ---
 Touch/desktop pick-up-and-carry: pointerdown on Clawd still starts petting, but a 280ms hold with <12px of movement (setTimeout in input.js, cancelled/cleared on release) calls carryClawd() in behavior.js, which wakes him, cancels quests and sets state.carried. Carry is modeled as state.carry (height above his feet, damped to 1.15 while held) added into root.position.y in clawd.js updatePose; on release dropClawd() sets state.carryVel=-0.4 and updateCarry() runs simple gravity (16/s²) with squash+joltHat+thud+line on impact. Dragging while lifted raycasts the finger onto a fixed horizontal Plane at y=1.9 (the grip plane, NOT the moving plane) to convert screen motion into world XZ deltas; clampToWalkArea (now exported from behavior.js) keeps him in the walk circle. While lifted, arms go out / legs dangle (state.carry > 0.05 checks in updateArms/updateLegs), sway tilts from drag velocity (state.carrySway), expression forced happy, mood shows 'up in the air'. followClawd in main.js early-returns while state.grab so the camera stays put and the drag reads as him moving, not the world. Carrying is refused in photo mode and during spin/dizzy/cookie. Regression test in test/game.test.mjs: 'holding still on him picks him up, dragging carries him and releasing drops him' (uses the frozen-rAF __step harness, 30 virtual frames pass the 280ms hold).
+
+---
+id: 537ef55d-a949-42c0-adb1-98be09134cbe
+createdAt: 2026-11-30T22:25:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Animation wind-downs use one shared scalar, state.poseEnergy (1 = full mode pose, 0 = relaxed), rather than per-mode blend fields: setMode() resets it to 1, modes with an outro assign clamp((end - modeTime) / settle, 0, 1) during their final stretch (dance 6.5s with a 0.6s settle, eat 2.1s with 0.6s), and clawd.js blends mode-driven arm angles toward the idle baseline (relaxed + (angle - relaxed) * poseEnergy) and multiplies leg angles by it. Because energy is 1 everywhere else the change is a no-op outside outtros, and the mode still ends via the existing setMode call. Hat lag is separate and velocity-based: state.swayRate (damped derivative of state.sway) feeds -clamp(swayRate * 0.045, ±0.3) into hatSocket.rotation.z, so it works for carry swings, dance and shake without per-source impulses.

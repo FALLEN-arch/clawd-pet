@@ -946,3 +946,68 @@ test('leaving mid-carry lets go of him and a long return gets a greeting', async
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
+
+test('dancing and eating ease out instead of snapping back to idle', async () => {
+  const page = await openGame();
+  const dance = await page.evaluate(() => {
+    __clawd.state.nextFidget = 99;
+    __clawd.state.nextQuest = 999;
+    __clawd.setMode('dance');
+    __step(345); // 5.75 s: still at full energy
+    const full = __clawd.state.poseEnergy;
+    __step(12); // 5.95 s: inside the 0.6 s settle
+    const settling = __clawd.state.poseEnergy;
+    const mode = __clawd.state.mode;
+    __step(45);
+    return { full, settling, mode, endMode: __clawd.state.mode, endEnergy: __clawd.state.poseEnergy };
+  });
+  assert.equal(dance.full, 1, 'the dance was already winding down before its settle');
+  assert.ok(dance.settling > 0 && dance.settling < 1, `dance energy was ${dance.settling}`);
+  assert.equal(dance.mode, 'dance', 'the dance ended before its settle finished');
+  assert.equal(dance.endMode, 'idle');
+  assert.equal(dance.endEnergy, 1, 'the idle mode should start at full energy');
+
+  const eat = await page.evaluate(() => {
+    document.getElementById('treatBtn').click();
+    let guard = 0;
+    while (__clawd.state.mode !== 'eat' && guard++ < 900) __step(1);
+    while (__clawd.state.cookie && guard++ < 900) __step(1);
+    const during = { mode: __clawd.state.mode, energy: __clawd.state.poseEnergy };
+    __step(45);
+    return { during, after: __clawd.state.mode };
+  });
+  assert.equal(eat.during.mode, 'eat', 'eating ended the moment the cookie was gone');
+  assert.ok(eat.during.energy <= 1);
+  assert.equal(eat.after, 'idle', 'the eat settle never ended');
+
+  const sway = await page.evaluate(() => {
+    __clawd.setMode('dance');
+    __step(60); // one second in: the sway is at its fastest
+    return __clawd.state.swayRate;
+  });
+  assert.ok(Math.abs(sway) > 0.05, `swayRate was ${sway}`);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('petting turns him toward the finger', async () => {
+  const page = await openGame();
+  const spot = await page.evaluate(() => {
+    __clawd.state.nextFidget = 99;
+    __step(60);
+    const { body, camera } = __clawd;
+    const point = body.localToWorld(new camera.position.constructor(0, 0.8, 0)).project(camera);
+    return { x: (point.x * 0.5 + 0.5) * innerWidth, y: (-point.y * 0.5 + 0.5) * innerHeight };
+  });
+  await page.mouse.move(spot.x + 45, spot.y);
+  await page.mouse.down();
+  for (let i = 0; i < 8; i++) {
+    await page.mouse.move(spot.x + 45 + i * 12, spot.y);
+    await page.evaluate(() => __step(1));
+  }
+  const yaw = await page.evaluate(() => __clawd.body.rotation.y);
+  await page.mouse.up();
+  assert.ok(yaw > 0.01, `body yaw was ${yaw}`);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});

@@ -10,7 +10,7 @@ html,body{height:100%;overflow:hidden;background:#BBD6F0;color:var(--ink);
 #stage{position:fixed;inset:0}
 #stage canvas{display:block;touch-action:none;outline:none}
 
-.hud{position:fixed;top:14px;left:14px;pointer-events:none;transition:opacity .3s}
+.hud{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));pointer-events:none;transition:opacity .3s}
 .card{background:var(--card);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid var(--ink);border-radius:14px;padding:10px 14px;box-shadow:4px 4px 0 var(--ink)}
 .name{font-weight:800;font-size:13px;letter-spacing:.18em;display:flex;align-items:center;gap:8px}
 .name i{display:inline-block;width:10px;height:10px;background:var(--orange);border-radius:2px}
@@ -73,7 +73,7 @@ body.photo .controls{transform:translate(-50%,150%)}
 #photoUI{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
 body.photo #photoUI{opacity:1}
 body.photo #photoUI .pi{pointer-events:auto}
-#photoTop{position:fixed;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center}
+#photoTop{position:fixed;top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:center}
 .tag{font-size:12px;font-weight:800;letter-spacing:.14em;padding:8px 12px}
 #photoBottom{position:fixed;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center;padding:0 10px}
 #photoBottom .chips{max-width:100%}

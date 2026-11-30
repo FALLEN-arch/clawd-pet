@@ -35,3 +35,12 @@ tags: []
 taskId: null
 ---
 Gotcha watching CI from this fork checkout: `gh run watch <id>` resolved the run against the upstream remote (ravindu644/clawd-pet) and 404'd, even though origin is FALLEN-arch/clawd-pet and the run id came from `gh api repos/FALLEN-arch/...`. Always pass `-R FALLEN-arch/clawd-pet` to `gh run watch`, `gh run list` and `gh release view` in this repo; prefer `gh api repos/FALLEN-arch/clawd-pet/actions/runs` for polling, and note that bare `gh run list` can return stale rows missing a just-pushed tag run. Also: `neuron memory query` and `neuron exec` fail offline in this environment with a missing local reranker model (Xenova/ms-marco-MiniLM-L-6-v2) — edits to .neuron/*.md can still be appended by hand in the same frontmatter format.
+
+---
+id: c5e630e0-ded9-4d28-b93d-7a559ce9ff21
+createdAt: 2026-11-30T22:20:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Synthetic keyboard events do not bubble by default: `new KeyboardEvent('keydown', {key:'Escape'})` dispatched on `document` has bubbles:false, so a window-level listener (bare `addEventListener('keydown', ...)`, as in ui.js initUI) never sees it. This made MainActivity's ESCAPE_JS back-button bridge dead code — back fell through to moveTaskToBack with the sheet still open. Fix: pass `bubbles: true`; verified in headless Chromium that the non-bubbling dispatch reaches zero listeners and the bubbling one arrives. On API 33+ also registered the handler with OnBackInvokedDispatcher (plus android:enableOnBackInvokedCallback="true") because the legacy onBackPressed override is deprecated under predictive back.

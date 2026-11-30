@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildFace, buildHat, buildHandItem, disposeOutfit } from './outfits.js';
 import { heartTexture } from './particles.js';
 import { clamp, damp, rand, save, state } from './state.js';
-import { canvasTexture, scene, standard } from './world.js';
+import { canvasTexture, FLOOR_Y, scene, standard } from './world.js';
 
 const BODY_WIDTH = 2.4;
 export const BODY_HEIGHT = 1.5;
@@ -123,7 +123,7 @@ const legs = [-0.86, -0.5, 0.5, 0.86].map((x, index) => {
   return { pivot, index };
 });
 
-const hatSocket = new Group();
+export const hatSocket = new Group();
 hatSocket.position.y = BODY_HEIGHT;
 body.add(hatSocket);
 const faceSocket = new Group();
@@ -136,6 +136,18 @@ const handSocket = new Group();
 handSocket.position.set(0.3, -0.12, 0.05);
 arms[1].pivot.add(handSocket);
 let handItem = null;
+
+// A soft blob under him while he is off the floor: it spreads and fades with
+// height, which is what makes a carried Clawd read as lifted rather than pasted on.
+const contactShadow = new Mesh(
+  new CircleGeometry(1.05, 32),
+  new MeshBasicMaterial({ color: 0x2b2118, transparent: true, opacity: 0, depthWrite: false }),
+);
+contactShadow.rotation.x = -Math.PI / 2;
+contactShadow.position.y = FLOOR_Y + 0.004;
+contactShadow.renderOrder = 2;
+contactShadow.visible = false;
+scene.add(contactShadow);
 
 export function wearHat(id) {
   disposeOutfit(hatSocket);
@@ -171,6 +183,8 @@ export function igniteHandItem(on) {
 
 // The umbrella unfurls in rain and furles when it clears.
 export function setHandWeather(weather) {
+  // Audio uses this to decide whether rain should patter on the canopy.
+  state.umbrellaOpen = weather === 'rain' && !!(handItem && handItem.userData.open);
   if (!handItem || !handItem.userData.open) return;
   if (weather === 'rain') handItem.userData.open();
   else handItem.userData.close();
@@ -205,7 +219,8 @@ function updateArms(dt, expression, sleepy) {
   for (const arm of arms) {
     arm.waveT = Math.max(0, arm.waveT - dt);
     const s = arm.side;
-    let angle = s * (-0.05 + Math.sin(time * 2 + s) * 0.05);
+    const relaxed = s * (-0.05 + Math.sin(time * 2 + s) * 0.05);
+    let angle = relaxed;
     if (state.walking) angle = s * (0.15 + Math.sin(stride + (s > 0 ? Math.PI : 0)) * 0.2);
     if (tickle > 0.05) angle = s * (0.3 + Math.sin(time * 32 + s) * 0.6 * tickle);
     if (arm.waveT > 0) angle = s * (1.1 + Math.sin(time * 14) * 0.45);
@@ -219,7 +234,9 @@ function updateArms(dt, expression, sleepy) {
     if (mode === 'eat' && modeTime < 1.4) angle = s * (0.55 + Math.sin(time * 18) * 0.15);
     // Held up in the air: arms out to the sides.
     if (state.carry > 0.05) angle = s * (0.55 + Math.sin(time * 7 + s) * 0.12);
-    arm.pivot.rotation.z = damp(arm.pivot.rotation.z, angle, 16, dt);
+    // As a dance or a snack winds down, ease back to the arms-at-rest pose.
+    const target = relaxed + (angle - relaxed) * state.poseEnergy;
+    arm.pivot.rotation.z = damp(arm.pivot.rotation.z, target, 16, dt);
   }
 }
 
@@ -234,7 +251,7 @@ function updateLegs(dt) {
     else if (state.carry > 0.05) angle = Math.sin(time * 9 + leg.index * 1.6) * 0.25;
     else if (state.footTap > 0 && leg.index === 3) angle = -Math.max(0, Math.sin(time * 16)) * 0.5;
     if (tickle > 0.05) angle += Math.sin(time * 30 + leg.index * 1.7) * 0.35 * tickle;
-    leg.pivot.rotation.x = damp(leg.pivot.rotation.x, angle, 18, dt);
+    leg.pivot.rotation.x = damp(leg.pivot.rotation.x, angle * state.poseEnergy, 18, dt);
   }
 }
 
@@ -259,6 +276,9 @@ export function updatePose(dt, pose) {
 
   if (state.happiness < 18 && state.mode === 'idle') lean = Math.max(lean, 0.1);
   body.rotation.x = damp(body.rotation.x, lean, 3, dt);
+  // Petting turns his body a little toward the finger, then drifts back.
+  state.petYaw = damp(state.petYaw, 0, 3.5, dt);
+  body.rotation.y = damp(body.rotation.y, state.petYaw, 12, dt);
 
   sway += state.tickle * Math.sin(time * 22) * 0.05;
   if (state.walking) sway += Math.sin(state.stride) * 0.05;
@@ -267,16 +287,31 @@ export function updatePose(dt, pose) {
   if (state.motionSeen) sway += clamp(-state.tiltX * 0.015, -0.12, 0.12);
   state.sway = damp(state.sway, state.calm ? 0 : sway, 20, dt);
   yawGroup.rotation.z = state.sway;
+  // How fast he is rolling, so the hat can trail behind the body.
+  state.swayRate = damp(state.swayRate, (state.sway - state.lastSway) / Math.max(dt, 1e-3), 14, dt);
+  state.lastSway = state.sway;
 
   tripPivot.rotation.x = damp(tripPivot.rotation.x, trip, trip > 0 ? 14 : 4, dt);
   state.walkBob = damp(state.walkBob, state.walking ? Math.abs(Math.sin(state.stride)) * 0.06 : 0, 20, dt);
   root.position.y = state.hopHeight + state.walkBob + state.carry;
+
+  // Contact shadow: only visible once he is off the floor, thinning as he rises.
+  const lift = root.position.y - state.walkBob;
+  contactShadow.visible = lift > 0.02;
+  if (contactShadow.visible) {
+    contactShadow.position.x = root.position.x;
+    contactShadow.position.z = root.position.z;
+    contactShadow.scale.setScalar(1 + lift * 0.22);
+    contactShadow.material.opacity = clamp(0.34 - lift * 0.11, 0.06, 0.34) * clamp(lift / 0.08, 0, 1);
+  }
 
   state.nextBlink -= dt;
   state.blinkLeft = Math.max(0, state.blinkLeft - dt);
   if (state.nextBlink <= 0) {
     state.blinkLeft = 0.13;
     state.nextBlink = Math.random() < 0.2 ? 0.25 : rand(2, 5);
+    // Blinks often come with a small eye dart to somewhere new.
+    if (Math.random() < 0.55) state.idleGaze.set(rand(-0.075, 0.075), rand(-0.05, 0.07));
   }
 
   const expression = pickExpression();
@@ -326,6 +361,9 @@ export function updatePose(dt, pose) {
   jolt.z += jolt.vz * dt;
   jolt.x = clamp(jolt.x, -0.5, 0.5);
   jolt.z = clamp(jolt.z, -0.5, 0.5);
-  hatSocket.rotation.set(jolt.x, 0, jolt.z - state.sway * 0.6);
+  // The hat trails the roll: swinging him around, dancing or shaking leaves it
+  // a beat behind the body instead of welded on.
+  const hatLag = clamp(state.swayRate * 0.045, -0.3, 0.3);
+  hatSocket.rotation.set(jolt.x, 0, jolt.z - state.sway * 0.6 - hatLag);
   if (halo) halo.position.y = 0.5 + Math.sin(time * 2.2) * 0.06;
 }

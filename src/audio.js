@@ -46,14 +46,19 @@ function tone(freq, duration, { type = 'sine', vol = 0.15, slide = 0, delay = 0 
   osc.stop(start + duration + 0.03);
 }
 
-function noise(duration, freq, vol, delay = 0) {
-  if (!canPlay()) return;
-  const ctx = context;
+function ensureNoise(seconds = 2) {
   if (!noiseBuffer) {
-    noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.6, ctx.sampleRate);
+    noiseBuffer = context.createBuffer(1, context.sampleRate * seconds, context.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
+  return noiseBuffer;
+}
+
+function noise(duration, freq, vol, delay = 0) {
+  if (!canPlay()) return;
+  const ctx = context;
+  ensureNoise();
   const start = ctx.currentTime + delay;
   const source = ctx.createBufferSource();
   const filter = ctx.createBiquadFilter();
@@ -69,32 +74,47 @@ function noise(duration, freq, vol, delay = 0) {
 }
 
 // Rain ambience: a looping low-passed noise bed whose level follows state.gloom.
+// An open umbrella adds a brighter, wobbling patter on top of it (P-030).
 let rainVoice = null;
+let patterVoice = null;
 export function updateRain() {
   if (!context) return;
-  const level = save.sound && unlocked && !document.hidden ? state.gloom * 0.035 : 0;
+  const audible = save.sound && unlocked && !document.hidden;
+  const level = audible ? state.gloom * 0.035 : 0;
   if (!rainVoice) {
     if (level < 0.0005) return;
-    const ctx = context;
-    if (!noiseBuffer) {
-      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
-    const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    source.buffer = noiseBuffer;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = ensureNoise();
     source.loop = true;
     filter.type = 'lowpass';
     filter.frequency.value = 900;
     filter.Q.value = 0.4;
     gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(ctx.destination);
+    source.connect(filter).connect(gain).connect(context.destination);
     source.start();
     rainVoice = { gain };
   }
   rainVoice.gain.gain.setTargetAtTime(level, context.currentTime, 0.4);
+
+  const patter = audible && state.umbrellaOpen ? state.gloom * 0.019 * (0.78 + 0.22 * Math.sin(state.time * 9)) : 0;
+  if (!patterVoice) {
+    if (patter < 0.0005) return;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    source.buffer = ensureNoise();
+    source.loop = true;
+    filter.type = 'bandpass';
+    filter.frequency.value = 2400;
+    filter.Q.value = 0.7;
+    gain.gain.value = 0;
+    source.connect(filter).connect(gain).connect(context.destination);
+    source.start();
+    patterVoice = { gain };
+  }
+  patterVoice.gain.gain.setTargetAtTime(patter, context.currentTime, 0.12);
 }
 
 export const sfx = {
@@ -145,6 +165,14 @@ export const sfx = {
     [1320, 1760].forEach((freq, i) => tone(freq, 0.28, { vol: 0.05, delay: i * 0.12 }));
   },
   step: () => tone(rand(190, 230), 0.035, { type: 'triangle', vol: 0.03 }),
+  sip: () => {
+    noise(0.16, 900, 0.14);
+    tone(320, 0.14, { slide: 1.5, type: 'triangle', vol: 0.05 });
+  },
+  boing: () => {
+    tone(210, 0.32, { slide: 2.4, vol: 0.06 });
+    tone(260, 0.28, { slide: 1.9, type: 'triangle', vol: 0.04, delay: 0.02 });
+  },
   hum: () => {
     [523, 587, 659, 587].forEach((freq, i) => tone(freq, 0.15, { type: 'triangle', vol: 0.05, delay: i * 0.17 }));
   },
@@ -162,7 +190,9 @@ export const sfx = {
 // The purr is one long-lived voice whose volume follows how much he is being petted.
 export function updatePurr() {
   if (!context) return;
-  const level = save.sound ? state.purr * 0.07 * (0.6 + 0.4 * Math.sin(state.time * Math.PI * 2 * 1.4)) : 0;
+  // Duck the purr under the rain, so the ambience owns the low end when it's wet.
+  const duck = 1 - 0.45 * state.gloom;
+  const level = save.sound ? state.purr * 0.07 * duck * (0.6 + 0.4 * Math.sin(state.time * Math.PI * 2 * 1.4)) : 0;
   if (!purrVoice) {
     if (level < 0.002) return;
     const osc = context.createOscillator();

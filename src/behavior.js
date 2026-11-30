@@ -3,7 +3,7 @@ import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMat
 import { sfx, unlockAudio } from './audio.js';
 import { haptic } from './haptics.js';
 import {
-  arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hitMeshes, igniteHandItem, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
+  arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hatSocket, hitMeshes, igniteHandItem, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
 } from './clawd.js';
 import { perchFor } from './outfits.js';
 import {
@@ -19,6 +19,8 @@ import { camera, canvasTexture, disposeObject, FLOOR_Y, raycaster, RUG_RADIUS, s
 
 const WALK_LIMIT = 2.2;
 const QUESTS = ['trip', 'sneeze', 'stargaze', 'yawn'];
+const DANCE_END = 6.5; // when the dancing stops
+const DANCE_SETTLE = 0.6; // the last stretch eases out instead of snapping to idle
 
 export function setMode(mode) {
   if (state.mode === 'dizzy' && mode !== 'dizzy') clearDizzyStars();
@@ -28,6 +30,7 @@ export function setMode(mode) {
   root.rotation.y = 0;
   state.mode = mode;
   state.modeTime = 0;
+  state.poseEnergy = 1;
 }
 
 function joltHat(force) {
@@ -320,18 +323,23 @@ export function floorPointAt(ndc) {
 export function partAt(ndc) {
   raycaster.setFromCamera(ndc, camera);
   const hit = raycaster.intersectObjects(hitMeshes, false)[0];
-  if (!hit) return null;
-  let part = hit.object.userData.part;
-  if (part === 'body' && bodyMesh.worldToLocal(hit.point.clone()).y > BODY_HEIGHT * 0.12) part = 'head';
-  return { part, point: hit.point, object: hit.object };
+  // Hats count as his head, so petting, booping and holding to pick him up all
+  // work when the finger lands on the party cone instead of the fur.
+  const hatHit = raycaster.intersectObject(hatSocket, true)[0];
+  const best = hatHit && (!hit || hatHit.distance < hit.distance) ? hatHit : hit;
+  if (!best) return null;
+  let part = best === hatHit ? 'head' : best.object.userData.part;
+  if (part === 'body' && bodyMesh.worldToLocal(best.point.clone()).y > BODY_HEIGHT * 0.12) part = 'head';
+  return { part, point: best.point, object: best.object };
 }
 
 export function pet(hit, distance, speed) {
   noteActivity();
   if (state.mode === 'spin') return;
-  // He leans into the side being stroked.
+  // He leans into the side being stroked and turns a little toward the finger.
   const local = body.worldToLocal(hit.point.clone());
   state.petLean = clamp(-local.x * 0.06, -0.09, 0.09);
+  state.petYaw = clamp(local.x * 0.14, -0.2, 0.2);
   const amount = Math.min(distance, 45) / 420;
   const ticklish = hit.part === 'arm' || hit.part === 'leg' || hit.part === 'eye' || speed > 2600;
   if (state.sulking) {
@@ -784,6 +792,8 @@ const viewRight = new Vector3();
 const headPoint = new Vector3();
 const viewPlane = new Plane();
 const scratch = new Vector3();
+const gazeLocal = new Vector3();
+const pose = { sway: 0, trip: 0, lean: 0 };
 
 function updateFacing(dt, canWalk) {
   const position = root.position;
@@ -807,7 +817,7 @@ function updateFacing(dt, canWalk) {
     yaw = Math.atan2(lookPoint.x - position.x, lookPoint.z - position.z);
   } else if (state.time - state.lastPointerMove < 3 && state.mode !== 'sleep' && !state.sulking) {
     raycaster.setFromCamera(state.pointer, camera);
-    viewPlane.setFromNormalAndCoplanarPoint(viewDir.clone().negate(), headPoint);
+    viewPlane.setFromNormalAndCoplanarPoint(scratch.copy(viewDir).negate(), headPoint);
     if (raycaster.ray.intersectPlane(viewPlane, lookPoint)) {
       looking = true;
       yaw = towardCamera + clamp(scratch.subVectors(lookPoint, headPoint).dot(viewRight) * 0.3, -0.7, 0.7);
@@ -824,7 +834,7 @@ function updateFacing(dt, canWalk) {
   let gazeX = state.idleGaze.x;
   let gazeY = state.idleGaze.y;
   if (looking) {
-    const local = body.worldToLocal(lookPoint.clone());
+    const local = body.worldToLocal(gazeLocal.copy(lookPoint));
     gazeX = clamp(local.x * 0.045, -0.075, 0.075);
     gazeY = clamp((local.y - 1.02) * 0.05, -0.07, 0.075);
   }
@@ -872,9 +882,10 @@ function updateModeAnimation(dt, pose) {
       if (beat % 2 === 0) spawnSprite(noteTexture, worldPoint(rand(-1, 1), BODY_HEIGHT + 0.3, 0.3), { size: 0.4, life: 1.3 });
     }
     if (Math.floor(modeTime / 0.25) % 2 === 1 && Math.floor((modeTime - dt) / 0.25) % 2 === 0) sfx.hat();
-    pose.sway += Math.sin(modeTime * Math.PI * 2) * 0.13;
+    if (modeTime > DANCE_END - DANCE_SETTLE) state.poseEnergy = clamp((DANCE_END - modeTime) / DANCE_SETTLE, 0, 1);
+    pose.sway += Math.sin(modeTime * Math.PI * 2) * 0.13 * state.poseEnergy;
     state.happiness = Math.min(100, state.happiness + dt * 2);
-    if (modeTime > 6.5) {
+    if (modeTime > DANCE_END) {
       setMode('idle');
       say('that was fun!');
       sfx.yay();
@@ -962,7 +973,8 @@ function updateModeAnimation(dt, pose) {
     }
     if (state.tripFell) {
       const since = modeTime - state.tripFellAt;
-      pose.trip = since < 1.5 ? 1.22 : 0;
+      // He lies there a moment, then pushes himself back up over the next second.
+      pose.trip = since < 1.5 ? 1.22 : 1.22 * clamp(1 - (since - 1.5) / 0.9, 0, 1);
       if (since >= 0.2 && since - dt < 0.2) {
         state.squashVel -= 4;
         sfx.thud();
@@ -992,6 +1004,10 @@ function updateModeAnimation(dt, pose) {
       setMode('idle');
       if (Math.random() < 0.5) say('pretty…');
     }
+  } else if (mode === 'eat') {
+    // Savouring the last bite: ease out over half a second before idling.
+    state.poseEnergy = clamp((2.1 - modeTime) / 0.6, 0, 1);
+    if (modeTime > 2.1) setMode('idle');
   } else if (mode === 'yawn' && modeTime > 2.2) {
     setMode('idle');
   }
@@ -1049,7 +1065,7 @@ function updateCookie(dt) {
       scene.remove(group);
       disposeObject(group);
       state.cookie = null;
-      setMode('idle');
+      // The mode lingers a moment longer so updateModeAnimation can ease him out.
       state.happiness = Math.min(100, state.happiness + 25);
       state.joy = 1.6;
       spawnHearts(5, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
@@ -1101,7 +1117,10 @@ export function updateBehavior(dt) {
   updateRecoil(dt);
   const canWalk = updateWalk(dt);
   updateFacing(dt, canWalk);
-  const pose = { sway: 0, trip: 0, lean: 0 };
+  // Reused every frame instead of allocating a fresh pose object.
+  pose.sway = 0;
+  pose.trip = 0;
+  pose.lean = 0;
   updateModeAnimation(dt, pose);
   updateCookie(dt);
   updateButterfly(dt);
