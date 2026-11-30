@@ -26,3 +26,12 @@ tags: []
 taskId: null
 ---
 Haptics in the APK: navigator.vibrate() exists in Android WebView but is a silent no-op unless the app declares android.permission.VIBRATE in android/app/src/main/AndroidManifest.xml (install-time normal permission, no runtime prompt). Added src/haptics.js exporting haptic(pattern) which no-ops when !save.haptics or document.hidden, and is called from behavior.js (boop 10ms, pet-heart 8ms, pick-up 10ms, landing 12/24ms, shake [0,35,45,35]) and the Settings toggle (hapticsBtn, save.haptics, default true). Haptics are not testable on-device from CI/headless (desktop navigator.vibrate accepts calls but nothing moves); the wiring is covered by test/game.test.mjs 'haptics fire only while the setting is on' which stubs navigator.vibrate and checks exactly one 25ms sample buzz on re-enable.
+
+---
+id: 7e8f135a-1ed3-4847-b281-b9472a163086
+createdAt: 2026-11-30T21:50:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Gotcha watching CI from this fork checkout: `gh run watch <id>` resolved the run against the upstream remote (ravindu644/clawd-pet) and 404'd, even though origin is FALLEN-arch/clawd-pet and the run id came from `gh api repos/FALLEN-arch/...`. Always pass `-R FALLEN-arch/clawd-pet` to `gh run watch`, `gh run list` and `gh release view` in this repo; prefer `gh api repos/FALLEN-arch/clawd-pet/actions/runs` for polling, and note that bare `gh run list` can return stale rows missing a just-pushed tag run. Also: `neuron memory query` and `neuron exec` fail offline in this environment with a missing local reranker model (Xenova/ms-marco-MiniLM-L-6-v2) — edits to .neuron/*.md can still be appended by hand in the same frontmatter format.
