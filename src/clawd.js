@@ -4,7 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildFace, buildHat, buildHandItem, disposeOutfit } from './outfits.js';
 import { heartTexture } from './particles.js';
 import { clamp, damp, rand, save, state } from './state.js';
-import { canvasTexture, FLOOR_Y, scene, standard } from './world.js';
+import { canvasTexture, scene, standard } from './world.js';
 
 const BODY_WIDTH = 2.4;
 export const BODY_HEIGHT = 1.5;
@@ -136,18 +136,6 @@ const handSocket = new Group();
 handSocket.position.set(0.3, -0.12, 0.05);
 arms[1].pivot.add(handSocket);
 let handItem = null;
-
-// A soft blob under him while he is off the floor: it spreads and fades with
-// height, which is what makes a carried Clawd read as lifted rather than pasted on.
-const contactShadow = new Mesh(
-  new CircleGeometry(1.05, 32),
-  new MeshBasicMaterial({ color: 0x2b2118, transparent: true, opacity: 0, depthWrite: false }),
-);
-contactShadow.rotation.x = -Math.PI / 2;
-contactShadow.position.y = FLOOR_Y + 0.004;
-contactShadow.renderOrder = 2;
-contactShadow.visible = false;
-scene.add(contactShadow);
 
 export function wearHat(id) {
   disposeOutfit(hatSocket);
@@ -294,16 +282,6 @@ export function updatePose(dt, pose) {
   tripPivot.rotation.x = damp(tripPivot.rotation.x, trip, trip > 0 ? 14 : 4, dt);
   state.walkBob = damp(state.walkBob, state.walking ? Math.abs(Math.sin(state.stride)) * 0.06 : 0, 20, dt);
   root.position.y = state.hopHeight + state.walkBob + state.carry;
-
-  // Contact shadow: only visible once he is off the floor, thinning as he rises.
-  const lift = root.position.y - state.walkBob;
-  contactShadow.visible = lift > 0.02;
-  if (contactShadow.visible) {
-    contactShadow.position.x = root.position.x;
-    contactShadow.position.z = root.position.z;
-    contactShadow.scale.setScalar(1 + lift * 0.22);
-    contactShadow.material.opacity = clamp(0.34 - lift * 0.11, 0.06, 0.34) * clamp(lift / 0.08, 0, 1);
-  }
 
   state.nextBlink -= dt;
   state.blinkLeft = Math.max(0, state.blinkLeft - dt);

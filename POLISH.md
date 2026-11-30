@@ -33,7 +33,7 @@ Numbered so a fix and a device report can refer to the same thing. Status is
 | ID | Item | Where | Status |
 | --- | --- | --- | --- |
 | P-010 | Touch thresholds collected in one block at the top of `input.js` (tap 8 px/450 ms, floor tap 350 ms, hold 280 ms, lift cancel 12 px, wiggle 9 px/750 ms/5 hits, flick 150 ms) | `src/input.js` | DONE |
-| P-011 | Contact shadow: a soft blob under him that appears once he leaves the floor, spreading with height and fading from 0.34 to 0.06 opacity | `src/clawd.js` | VERIFY |
+| P-011 | ~~Contact shadow blob~~ **Reverted in v1.4.1** — the sun already casts a real `PCFSoftShadowMap` shadow onto the rug, so the blob doubled it. Carried height still reads from the offset of the real shadow | `src/clawd.js` | REMOVED |
 | P-012 | Multi-touch: while a finger owns him (grab or floor press), later pointers are ignored instead of stealing the grab | `src/input.js` | VERIFY |
 | P-013 | The hat is hittable too (`hatSocket` raycast, reported as `head`), so stroking, booping and long-pressing to pick him up work on the hat | `src/clawd.js`, `src/behavior.js` (`partAt`) | VERIFY |
 | P-030 | Umbrella patter: a band-passed noise layer on top of the rain bed, wobbling on `state.time`, only while `state.umbrellaOpen` (set by `setHandWeather`) | `src/audio.js`, `src/clawd.js`, `src/state.js` | VERIFY |
