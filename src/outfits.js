@@ -236,21 +236,24 @@ export function buildFace(id, face = new Group()) {
     const lens = standard(0x2a0c0c, { roughness: 0.08, metalness: 0.6 });
     const silver = standard(0x9aa1a8, { roughness: 0.35, metalness: 0.75 });
 
-    // Helmet: a black band around the top of his head with a low dome capping it.
-    face.add(roundedBox(2.46, 0.48, 1.34, shell, 0, 1.26, 0));
-    const dome = new Mesh(
-      new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
-      shell,
-    );
-    dome.scale.set(1.24, 0.26, 0.7);
-    dome.position.y = 1.48;
+    // Helmet: a black band that caps his head (top at 1.55, deliberately above
+    // the body's own top face at 1.5 so the two black/orange tops never share a
+    // plane and z-fight) with a full dome sunk into it. The dome is a whole
+    // sphere rather than a hemisphere so its underside cannot be seen, and it
+    // is wide enough to cover the band's top from above.
+    face.add(roundedBox(2.46, 0.62, 1.34, shell, 0, 1.24, 0));
+    const dome = new Mesh(new SphereGeometry(1, 28, 16), shell);
+    dome.scale.set(1.3, 0.3, 0.75);
+    dome.position.y = 1.5;
     dome.castShadow = true;
     face.add(dome);
     // Cheek flares wrap the sides so the helmet meets the faceplate.
     for (const side of [-1, 1]) face.add(roundedBox(0.26, 0.72, 1.1, shell, side * 1.13, 1.1, 0));
 
-    // Faceplate over his whole front, hiding the eyes behind it.
-    face.add(roundedBox(2.15, 1.04, 0.14, gloss, 0, 0.98, front + 0.015));
+    // Faceplate over his whole front, hiding the eyes behind it. It stops at
+    // 1.46 so its top edge stays below the body's top face; the band fills the
+    // strip above it.
+    face.add(roundedBox(2.15, 1.0, 0.14, gloss, 0, 0.96, front + 0.015));
 
     // Lenses: bigger than his real eyes and tilted inward for the scowl.
     for (const side of [-1, 1]) {

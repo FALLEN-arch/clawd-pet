@@ -53,3 +53,12 @@ tags: []
 taskId: null
 ---
 On-device debug logging without permissions: the game cannot write to /storage/emulated/0, but the Android shell can through MediaStore.Downloads (API 29+, no permission, no runtime prompt). Add a @JavascriptInterface bridge with startLog()/log(lines)/stopLog(); openLog() inserts ContentValues(DISPLAY_NAME, MIME_TYPE "text/plain", RELATIVE_PATH "Download/ClawdLogs") and keeps the ContentResolver output stream bufferedWriter, falling back to getExternalFilesDir("logs") if the insert fails. WebView's WebChromeClient.onConsoleMessage already mirrors console.* so the JS layer only needs an error/unhandledrejection/resize/visibilitychange/webglcontextlost listener plus event hooks; keep all writes on one single-thread executor so startLog is guaranteed to run before the first append. MediaStore inserts on the io thread are the only safe place (a main-thread insert can ANR).
+
+---
+id: 1dc6cc31-f75b-436a-b0b3-112580bdd123
+createdAt: 2026-12-01T00:35:48.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Coplanar face z-fighting on the Clawd character: the body is a RoundedBoxGeometry whose top face sits at y = BODY_HEIGHT (1.5) in body-local space. Face/hat accessories placed with a top face at exactly 1.5 (the Vader mask's helmet band and faceplate did) fight the orange body top in the depth buffer, which reads as flickering black/orange patches at the top from the game's overhead-ish camera. Fix: keep accessory top faces off 1.5 — the helmet band now tops out at 1.55 (fully enclosing the body top so it cannot be seen) and the faceplate at 1.46 with the band filling the strip above it. Also prefer closed solids (full sphere) over open hemispheres for domes: a hemisphere's lower rim can expose backface-culled geometry from shallow camera angles.

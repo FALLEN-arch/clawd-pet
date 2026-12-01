@@ -74,7 +74,7 @@ GPU or the DOM was doing per frame.
 
 | ID | Item | Where | Status |
 | --- | --- | --- | --- |
-| P-073 | Darth Vader mask in FACE & EXTRAS: black helmet band and low dome with cheek flares, gloss faceplate that hides his real eyes, inward-tilted maroon lenses, silver nose ridge, three-bar triangular breathing grille and angled cheek tusks. Line: "i find your lack of treats disturbing." | `src/outfits.js` | VERIFY |
+| P-073 | Darth Vader mask in FACE & EXTRAS: black helmet band and low dome with cheek flares, gloss faceplate that hides his real eyes, inward-tilted maroon lenses, silver nose ridge, three-bar triangular breathing grille and angled cheek tusks. Line: "i find your lack of treats disturbing." **v1.4.7** raises the band top to 1.55 (above the body's 1.5) and stops the faceplate at 1.46, because the first version put black and orange top faces on the same plane and they z-fought into flickering patches; the dome became a full sphere so its open underside can't be seen | `src/outfits.js` | VERIFY |
 
 ## Backlog
 
