@@ -33,10 +33,29 @@
 <div id="scrim"></div>
 <div class="sheet" id="wearSheet" role="dialog" aria-label="Wardrobe" inert>
   <h2>WARDROBE <button data-close>done</button></h2>
-  <h3>HATS</h3><div class="chips" id="hatChips"></div>
-  <h3>FACE &amp; EXTRAS</h3><div class="chips" id="faceChips"></div>
-  <h3>HANDS</h3><div class="chips" id="handChips"></div>
-  <div class="row" style="margin-top:12px"><button id="randomFit">🎲 Surprise me</button></div>
+
+  <div class="group">
+    <h3>HATS</h3>
+    <div class="chips" id="hatChips"></div>
+  </div>
+
+  <div class="group">
+    <h3>FACE &amp; EXTRAS</h3>
+    <div class="chips" id="faceChips"></div>
+  </div>
+
+  <div class="group">
+    <h3>HANDS</h3>
+    <div class="chips" id="handChips"></div>
+  </div>
+
+  <div class="group">
+    <h3>SURPRISE</h3>
+    <div class="srow">
+      <div class="slabel"><b>Random outfit</b><small>A hat, a face and a hand item picked for him.</small></div>
+      <button id="randomFit">🎲 Roll</button>
+    </div>
+  </div>
 </div>
 <div class="sheet" id="moreSheet" role="dialog" aria-label="Settings" inert>
   <h2>SETTINGS <button data-close>done</button></h2>

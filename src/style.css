@@ -82,7 +82,7 @@ button.on{background:var(--ink);color:#fff}
 .srow>button{flex:none;min-width:84px;padding:8px 14px;box-shadow:2px 2px 0 var(--ink)}
 .srow>button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
 .time-row input{flex:1;min-width:0}
-.group>.chips{padding:0 12px 12px}
+.group>.chips{padding:8px 12px 12px}
 .group>.note{padding:12px 12px 0;margin-top:0}
 .group>.link{margin:10px 12px 12px}
 input[type=range]{flex:1;accent-color:var(--orange);min-width:150px;min-height:44px}
