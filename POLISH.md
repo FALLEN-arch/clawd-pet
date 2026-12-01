@@ -53,7 +53,7 @@ GPU or the DOM was doing per frame.
 
 | ID | Item | Where | Status |
 | --- | --- | --- | --- |
-| P-060 | Quality is a manual choice: High (capped DPR, up to 2×) or Smooth (1.5×; the save value is still `balanced`). **The first version scaled itself automatically; it was removed in v1.4.3** — resizing the drawing buffer flashed the sky-blue page behind the canvas and the picture visibly softened mid-play | `src/world.js`, `src/ui.js`, `src/state.js` | VERIFY |
+| P-060 | Quality is a manual three-step choice: High (capped DPR, up to 2×), Smooth (1.5×; the save value is still `balanced`) and Potato (1× DPR + 512² shadow map for old phones). The button cycles High → Smooth → Potato. **The first version scaled itself automatically; it was removed in v1.4.3** — resizing the drawing buffer flashed the sky-blue page behind the canvas and the picture visibly softened mid-play | `src/world.js`, `src/ui.js`, `src/index.html` | VERIFY |
 | P-061 | Frame pacing: panels faster than ~105 Hz are paced to ~60 fps (144 Hz to ~72) instead of rendering every vsync | `src/perf.js` | VERIFY |
 | P-062 | Shadow map 2048 → 1024 and `PCFShadowMap` instead of `PCFSoftShadowMap`; same 18-unit footprint, a quarter of the shadow fill | `src/world.js` | VERIFY |
 | P-063 | No MSAA on coarse pointers (DPR ≥ 1.5 already oversamples), `stencil: false`, `powerPreference: 'high-performance'` | `src/world.js` | VERIFY |

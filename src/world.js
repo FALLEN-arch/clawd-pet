@@ -54,9 +54,12 @@ function createRenderer() {
 }
 
 // High draws at the (capped) device pixel ratio; "Smooth" (saved as 'balanced')
-// at 1.5x, which is noticeably cheaper on phones and still crisp. Chosen in
+// at 1.5x, which is noticeably cheaper on phones and still crisp; "Potato" at
+// 1x with a smaller shadow map, for old phones that otherwise crawl. Chosen in
 // Settings, never changed automatically.
-export const qualityDpr = () => Math.min(devicePixelRatio, save.quality === 'balanced' ? 1.5 : 2);
+const QUALITY_DPR = { high: 2, balanced: 1.5, potato: 1 };
+export const qualityDpr = () => Math.min(devicePixelRatio, QUALITY_DPR[save.quality] || 2);
+const qualityShadowSize = () => (save.quality === 'potato' ? 512 : 1024);
 
 export const renderer = createRenderer();
 renderer.setPixelRatio(qualityDpr());
@@ -65,6 +68,12 @@ renderer.setSize(innerWidth, innerHeight);
 export function applyQuality() {
   renderer.setPixelRatio(qualityDpr());
   renderer.setSize(innerWidth, innerHeight);
+  const size = qualityShadowSize();
+  if (sunLight.shadow.mapSize.x !== size) {
+    sunLight.shadow.mapSize.set(size, size);
+    sunLight.shadow.map?.dispose();
+    sunLight.shadow.map = null;
+  }
 }
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = PCFShadowMap;
@@ -211,7 +220,7 @@ export const sunLight = new DirectionalLight(0xffffff, 2.3);
 sunLight.castShadow = true;
 // 1024 over the same footprint is still ~57 texels per world unit, plenty for
 // soft-edged shadows at this art scale, and a quarter of the shadow fill.
-sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.mapSize.set(qualityShadowSize(), qualityShadowSize());
 Object.assign(sunLight.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 28 });
 sunLight.shadow.camera.updateProjectionMatrix();
 sunLight.shadow.bias = -4e-4;

@@ -229,10 +229,15 @@ function syncPerfButton() {
   perfBox.classList.toggle('show', save.showPerf);
 }
 
+// High → Smooth → Potato → High. The stored 'balanced' key predates the
+// display name and is kept so existing saves keep their choice.
+const QUALITY_ORDER = ['high', 'balanced', 'potato'];
+const QUALITY_LABELS = { high: 'High', balanced: 'Smooth', potato: 'Potato' };
+
 function syncQualityButton() {
-  const smooth = save.quality === 'balanced';
-  qualityButton.textContent = smooth ? 'Smooth' : 'High';
-  qualityButton.setAttribute('aria-label', `Quality: ${smooth ? 'Smooth' : 'High'}. Tap to switch.`);
+  const label = QUALITY_LABELS[save.quality] || QUALITY_LABELS.high;
+  qualityButton.textContent = label;
+  qualityButton.setAttribute('aria-label', `Quality: ${label}. Tap to switch.`);
 }
 
 function syncLogButton() {
@@ -360,7 +365,8 @@ export function initUI() {
   });
   syncQualityButton();
   qualityButton.addEventListener('click', () => {
-    save.quality = save.quality === 'balanced' ? 'high' : 'balanced';
+    const next = QUALITY_ORDER.indexOf(save.quality) + 1;
+    save.quality = QUALITY_ORDER[next] || QUALITY_ORDER[0];
     syncQualityButton();
     applyQuality();
     persist();
