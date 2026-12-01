@@ -76,8 +76,6 @@ export const state = {
   // Things in the world
   cookie: null,
   butterfly: null,
-  ballGrab: null,
-  playUntil: 0,
 
   // Time of day
   isNight: false,

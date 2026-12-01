@@ -1,6 +1,6 @@
 # Clawd
 
-A small 3D virtual pet that lives on your clock. Stroke him, boop him, grab and throw his ball, dress him up and take his photo.
+A small 3D virtual pet that lives on your clock. Stroke him, boop him, dress him up and take his photo.
 
 **Now on Android** — [download the APK](https://github.com/FALLEN-arch/clawd-pet/releases/latest) &nbsp;·&nbsp; **[Play it in your browser](https://fallen-arch.github.io/clawd-pet/)**
 

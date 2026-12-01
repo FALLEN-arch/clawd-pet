@@ -7,7 +7,6 @@ import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
 import { updatePerf } from './perf.js';
-import { updateToy } from './toy.js';
 import { initUpdatePrompt } from './update.js';
 import { currentHour, damp, save, state } from './state.js';
 import { flushWidget, initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
@@ -71,7 +70,6 @@ function tick(dt) {
   state.bubbleAge += dt;
   const hour = updateDayCycle(currentHour());
   const pose = updateBehavior(dt);
-  updateToy(dt);
   updatePose(dt, pose);
   updateFireflies();
   updateWeather(dt);
