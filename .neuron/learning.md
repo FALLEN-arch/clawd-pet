@@ -44,3 +44,12 @@ tags: []
 taskId: null
 ---
 Synthetic keyboard events do not bubble by default: `new KeyboardEvent('keydown', {key:'Escape'})` dispatched on `document` has bubbles:false, so a window-level listener (bare `addEventListener('keydown', ...)`, as in ui.js initUI) never sees it. This made MainActivity's ESCAPE_JS back-button bridge dead code — back fell through to moveTaskToBack with the sheet still open. Fix: pass `bubbles: true`; verified in headless Chromium that the non-bubbling dispatch reaches zero listeners and the bubbling one arrives. On API 33+ also registered the handler with OnBackInvokedDispatcher (plus android:enableOnBackInvokedCallback="true") because the legacy onBackPressed override is deprecated under predictive back.
+
+---
+id: d81674ff-1b20-47b6-b167-edce728c65b6
+createdAt: 2026-12-01T00:06:56.000Z
+importance: 4
+tags: []
+taskId: null
+---
+On-device debug logging without permissions: the game cannot write to /storage/emulated/0, but the Android shell can through MediaStore.Downloads (API 29+, no permission, no runtime prompt). Add a @JavascriptInterface bridge with startLog()/log(lines)/stopLog(); openLog() inserts ContentValues(DISPLAY_NAME, MIME_TYPE "text/plain", RELATIVE_PATH "Download/ClawdLogs") and keeps the ContentResolver output stream bufferedWriter, falling back to getExternalFilesDir("logs") if the insert fails. WebView's WebChromeClient.onConsoleMessage already mirrors console.* so the JS layer only needs an error/unhandledrejection/resize/visibilitychange/webglcontextlost listener plus event hooks; keep all writes on one single-thread executor so startLog is guaranteed to run before the first append. MediaStore inserts on the io thread are the only safe place (a main-thread insert can ANR).
