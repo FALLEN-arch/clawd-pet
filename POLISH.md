@@ -70,6 +70,12 @@ GPU or the DOM was doing per frame.
 | --- | --- | --- | --- |
 | P-070 | Settings → DEBUG LOG: console output, uncaught errors and rejections, WebGL context loss, mode/weather/pointer events and a 5 s state+fps snapshot are queued in JS and written by the native shell to `Download/ClawdLogs/clawd-<yyyyMMdd-HHmmss>.log` (MediaStore, so no permission; falls back to the app's external files dir). App lifecycle lines and the WebView console are mirrored natively. The section hides itself in a plain browser, where there is no shell to write the file. Backgrounding the app flushes the queue. | `src/debuglog.js`, `src/ui.js`, `src/main.js`, `src/index.html`, `src/state.js`, `MainActivity.kt` | VERIFY |
 
+## Pass 7 — Wardrobe
+
+| ID | Item | Where | Status |
+| --- | --- | --- | --- |
+| P-073 | Darth Vader mask in FACE & EXTRAS: black helmet band and low dome with cheek flares, gloss faceplate that hides his real eyes, inward-tilted maroon lenses, silver nose ridge, three-bar triangular breathing grille and angled cheek tusks. Line: "i find your lack of treats disturbing." | `src/outfits.js` | VERIFY |
+
 ## Backlog
 
 Empty — the next pass starts from device reports.

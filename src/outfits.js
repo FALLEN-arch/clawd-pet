@@ -23,6 +23,7 @@ export const FACES = [
   ['nerd', 'Nerd', '🤓'],
   ['bowtie', 'Bowtie', '🎀'],
   ['mustache', 'Stache', '🥸'],
+  ['vader', 'Vader', '🪖'],
 ];
 
 export const HANDS = [
@@ -49,6 +50,7 @@ export const FACE_LINES = {
   nerd: 'i have read one (1) book 🤓',
   bowtie: 'i am going somewhere nice',
   mustache: 'i am someone else now 🥸',
+  vader: 'i find your lack of treats disturbing.',
   none: 'just my face again',
 };
 
@@ -227,6 +229,50 @@ export function buildFace(id, face = new Group()) {
       curl.rotation.z = side * 0.28;
       face.add(curl);
       face.add(roundedBox(0.09, 0.12, 0.05, dark, side * 0.36, 0.8, front + 0.03));
+    }
+  } else if (id === 'vader') {
+    const shell = standard(0x17181d, { roughness: 0.32, metalness: 0.35 });
+    const gloss = standard(0x0c0d11, { roughness: 0.14, metalness: 0.5 });
+    const lens = standard(0x2a0c0c, { roughness: 0.08, metalness: 0.6 });
+    const silver = standard(0x9aa1a8, { roughness: 0.35, metalness: 0.75 });
+
+    // Helmet: a black band around the top of his head with a low dome capping it.
+    face.add(roundedBox(2.46, 0.48, 1.34, shell, 0, 1.26, 0));
+    const dome = new Mesh(
+      new SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      shell,
+    );
+    dome.scale.set(1.24, 0.26, 0.7);
+    dome.position.y = 1.48;
+    dome.castShadow = true;
+    face.add(dome);
+    // Cheek flares wrap the sides so the helmet meets the faceplate.
+    for (const side of [-1, 1]) face.add(roundedBox(0.26, 0.72, 1.1, shell, side * 1.13, 1.1, 0));
+
+    // Faceplate over his whole front, hiding the eyes behind it.
+    face.add(roundedBox(2.15, 1.04, 0.14, gloss, 0, 0.98, front + 0.015));
+
+    // Lenses: bigger than his real eyes and tilted inward for the scowl.
+    for (const side of [-1, 1]) {
+      const tilt = side * 0.1;
+      const rim = roundedBox(0.74, 0.56, 0.05, shell, side * 0.44, 1.12, front + 0.07);
+      rim.rotation.z = tilt;
+      const eye = roundedBox(0.62, 0.44, 0.09, lens, side * 0.44, 1.12, front + 0.095);
+      eye.rotation.z = tilt;
+      face.add(rim, eye);
+    }
+
+    // Nose ridge and the triangular breathing grille.
+    face.add(roundedBox(0.14, 0.3, 0.08, silver, 0, 0.95, front + 0.09));
+    [[0.6, 0.74], [0.46, 0.65], [0.32, 0.56]].forEach(([width, y]) => {
+      face.add(roundedBox(width, 0.055, 0.06, silver, 0, y, front + 0.1));
+    });
+
+    // Angled cheek tusks.
+    for (const side of [-1, 1]) {
+      const tusk = roundedBox(0.34, 0.075, 0.07, silver, side * 0.44, 0.56, front + 0.09);
+      tusk.rotation.z = side * 0.5;
+      face.add(tusk);
     }
   }
   return face;
