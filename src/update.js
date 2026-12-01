@@ -50,23 +50,46 @@ function downloadUrl(release) {
   return page.startsWith(PAGE_PREFIX) ? page : null;
 }
 
+function openExternal(url) {
+  const bridge = globalThis.ClawdAndroid;
+  if (!bridge || typeof bridge.openUrl !== 'function') return false;
+  try {
+    bridge.openUrl(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 let lastCheck = Number(store(KEY_CHECKED)) || 0;
 let checking = false;
 let scheduled = false;
+let available = null; // { tag, url } for the newer release, once found
 let banner;
 let link;
 let tagText;
+let checkBtn;
+let checkNote;
 
-function show(release, url) {
-  tagText.textContent = release.tag_name;
-  link.href = url;
-  link.setAttribute('aria-label', `Update available: ${release.tag_name} — open the download`);
-  banner.hidden = false;
-  debugLog('UPDATE', `offering ${release.tag_name} to app ${VERSION}`);
+// Show the pill under the HUD and turn the Settings row into a download button.
+function offer() {
+  if (!available) return;
+  if (banner && tagText && link) {
+    tagText.textContent = available.tag;
+    link.href = available.url;
+    link.setAttribute('aria-label', `Update available: ${available.tag} — open the download`);
+    banner.hidden = false;
+  }
+  if (checkBtn && checkNote) {
+    checkBtn.disabled = false;
+    checkBtn.textContent = 'Get it';
+    checkNote.textContent = `${available.tag} is ready — tap to download.`;
+  }
 }
 
-async function check() {
-  if (checking || Date.now() - lastCheck < CHECK_EVERY) return;
+async function check(force = false) {
+  if (checking) return 'busy';
+  if (!force && Date.now() - lastCheck < CHECK_EVERY) return 'recent';
   checking = true;
   debugLog('UPDATE', `checking GitHub releases (app ${VERSION})`);
   const controller = new AbortController();
@@ -81,14 +104,21 @@ async function check() {
     // ask again before tomorrow, so a shared IP can't be hammered from here.
     lastCheck = Date.now();
     store(KEY_CHECKED, String(lastCheck));
-    if (!response.ok) return; // offline, or GitHub's hourly limit: try tomorrow
+    if (!response.ok) return 'failed';
     const release = await response.json();
-    if (!release || release.draft || release.prerelease) return;
-    if (!isNewer(release.tag_name, VERSION) || store(KEY_SKIP) === release.tag_name) return;
+    if (!release || release.draft || release.prerelease) return 'current';
+    if (!isNewer(release.tag_name, VERSION)) return 'current';
+    // An explicit check overrides a skip: asking is a new decision.
+    if (!force && store(KEY_SKIP) === release.tag_name) return 'skipped';
     const url = downloadUrl(release);
-    if (url) show(release, url);
+    if (!url) return 'failed';
+    available = { tag: release.tag_name, url };
+    offer();
+    debugLog('UPDATE', `offering ${release.tag_name} to app ${VERSION}`);
+    return 'new';
   } catch {
     // No network, blocked request or bad reply: nothing about the game needs it.
+    return 'failed';
   } finally {
     clearTimeout(abort);
     checking = false;
@@ -104,46 +134,73 @@ function schedule(delay = START_DELAY) {
   }, delay);
 }
 
+async function manualCheck() {
+  if (!checkBtn || !checkNote) return;
+  if (available) {
+    if (!openExternal(available.url)) window.location.href = available.url;
+    return;
+  }
+  if (checking) return;
+  checkBtn.disabled = true;
+  checkBtn.textContent = 'Checking…';
+  checkNote.textContent = 'Asking GitHub…';
+  const result = await check(true);
+  if (result === 'new') return; // offer() has already updated the row
+  checkBtn.disabled = false;
+  checkBtn.textContent = 'Check';
+  checkNote.textContent =
+    result === 'current'
+      ? "You're on the latest version."
+      : result === 'busy'
+        ? 'Already checking — one moment.'
+        : "Couldn't reach GitHub — try again in a moment.";
+}
+
 export function initUpdatePrompt() {
   const versionText = document.getElementById('appVersion');
   if (versionText) versionText.textContent = VERSION;
 
+  const row = document.getElementById('checkUpdateRow');
+  checkBtn = document.getElementById('checkUpdate');
+  checkNote = document.getElementById('updateCheckNote');
+
   // Without the Android shell there is no APK to install, so no check at all.
-  if (!globalThis.ClawdAndroid) return;
+  if (!globalThis.ClawdAndroid) {
+    if (row) row.hidden = true;
+    return;
+  }
+  if (row) row.hidden = false;
 
   banner = document.getElementById('updateBanner');
   link = document.getElementById('updateLink');
   tagText = document.getElementById('updateTag');
-  if (!banner || !link || !tagText) return;
 
   // Sit under the HUD card rather than guessing a top offset: the card grows
   // with the stats line and would swallow a fixed pill on small phones.
-  const place = () => {
-    const card = document.querySelector('.hud .card');
-    if (card) banner.style.top = `${Math.round(card.getBoundingClientRect().bottom + 10)}px`;
-  };
-  place();
-  window.addEventListener('resize', place);
-  window.addEventListener('orientationchange', place);
+  if (banner) {
+    const place = () => {
+      const card = document.querySelector('.hud .card');
+      if (card) banner.style.top = `${Math.round(card.getBoundingClientRect().bottom + 10)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('orientationchange', place);
 
-  document.getElementById('updateDismiss').addEventListener('click', () => {
-    store(KEY_SKIP, tagText.textContent);
-    banner.hidden = true;
-  });
+    document.getElementById('updateDismiss').addEventListener('click', () => {
+      store(KEY_SKIP, tagText.textContent);
+      banner.hidden = true;
+    });
 
-  // `target=_blank` and window.open are unreliable in a bare WebView, so hand the
-  // link to the shell, which opens it in the browser. If the shell predates
-  // openUrl, leave the click alone and let the WebView's own handling try.
-  link.addEventListener('click', (event) => {
-    const bridge = globalThis.ClawdAndroid;
-    if (!bridge || typeof bridge.openUrl !== 'function') return;
-    event.preventDefault();
-    try {
-      bridge.openUrl(link.href);
-    } catch {
-      window.location.href = link.href;
-    }
-  });
+    // `target=_blank` and window.open are unreliable in a bare WebView, so hand
+    // the link to the shell, which opens it in the browser. If the shell
+    // predates openUrl, leave the click alone and let the WebView try.
+    link.addEventListener('click', (event) => {
+      if (!openExternal(link.href)) return;
+      event.preventDefault();
+    });
+  }
+
+  if (checkBtn && checkNote) checkBtn.addEventListener('click', manualCheck);
 
   schedule();
   // Coming back after a day (or after being asleep overnight) is the best time

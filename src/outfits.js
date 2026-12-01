@@ -240,20 +240,25 @@ export function buildFace(id, face = new Group()) {
     // the body's own top face at 1.5 so the two black/orange tops never share a
     // plane and z-fight) with a full dome sunk into it. The dome is a whole
     // sphere rather than a hemisphere so its underside cannot be seen, and it
-    // is wide enough to cover the band's top from above.
-    face.add(roundedBox(2.46, 0.62, 1.34, shell, 0, 1.24, 0));
+    // is wide enough to cover the band's top from above. The band's lower edge
+    // sits at 1.0: his waving arms reach about 0.95, so a lower skirt would be
+    // poked through every time he waves or dances.
+    face.add(roundedBox(2.46, 0.55, 1.34, shell, 0, 1.275, 0));
     const dome = new Mesh(new SphereGeometry(1, 28, 16), shell);
     dome.scale.set(1.3, 0.3, 0.75);
     dome.position.y = 1.5;
     dome.castShadow = true;
     face.add(dome);
-    // Cheek flares wrap the sides so the helmet meets the faceplate.
-    for (const side of [-1, 1]) face.add(roundedBox(0.26, 0.72, 1.1, shell, side * 1.13, 1.1, 0));
+    // Cheek flares wrap the sides so the helmet meets the faceplate. They start
+    // at the same 1.0 line as the band (above the arm swing) and reach back far
+    // enough to touch the faceplate, so no strip of orange shows between them.
+    for (const side of [-1, 1]) face.add(roundedBox(0.3, 0.46, 1.2, shell, side * 1.19, 1.23, 0));
 
     // Faceplate over his whole front, hiding the eyes behind it. It stops at
     // 1.46 so its top edge stays below the body's top face; the band fills the
-    // strip above it.
-    face.add(roundedBox(2.15, 1.0, 0.14, gloss, 0, 0.96, front + 0.015));
+    // strip above it. It is wide enough (2.32) to cover the rounded front
+    // corners, so no orange shows at the sides of the mask.
+    face.add(roundedBox(2.32, 1.0, 0.14, gloss, 0, 0.96, front + 0.015));
 
     // Lenses: bigger than his real eyes and tilted inward for the scowl.
     for (const side of [-1, 1]) {

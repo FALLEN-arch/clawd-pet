@@ -16,8 +16,8 @@ android {
         targetSdk = 36
         // Bumped with each release. Android refuses to install a lower versionCode
         // over an installed app, so the update pill can always land on top.
-        versionCode = 7
-        versionName = "1.7.0"
+        versionCode = 8
+        versionName = "1.8.0"
     }
 
     signingConfigs {

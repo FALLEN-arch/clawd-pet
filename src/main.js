@@ -6,7 +6,7 @@ import { startDebugLog, updateDebugLog } from './debuglog.js';
 import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
-import { frameGate, updatePerf } from './perf.js';
+import { updatePerf } from './perf.js';
 import { updateToy } from './toy.js';
 import { initUpdatePrompt } from './update.js';
 import { currentHour, damp, save, state } from './state.js';
@@ -60,31 +60,10 @@ function followClawd(dt) {
   controls.target.z = z;
 }
 
-// Nothing moving, nobody touching, nothing in flight: draw at 30 fps instead of
-// every vsync. The simulation still receives the full real delta, so clocks,
-// moods and sleeping stay in sync — the skipped frames simply weren't going to
-// look different.
-function idlePace() {
-  // While the FPS counter is on, performance is what is being looked at: draw
-  // at the display rate so the number reports the device, not the battery saver.
-  if (save.showPerf) return 0;
-  const quiet =
-    (state.mode === 'idle' || state.mode === 'sleep') &&
-    !state.walking &&
-    !state.walkTarget &&
-    !state.grab &&
-    !state.carried &&
-    !state.cookie &&
-    !state.butterfly &&
-    !state.photoMode &&
-    !state.ballGrab &&
-    state.time >= state.playUntil &&
-    state.hopHeight <= 0.001;
-  if (!quiet) return 0;
-  // 30 fps is the floor even while he sleeps. Dropping to 20 made the FPS
-  // counter look like the game was stuck, not like it was saving battery.
-  return 1 / 30;
-}
+// Nothing moving, nobody touching, nothing in flight: the loop still draws at
+// the display's rate. Skipping frames to save battery made the game feel like it
+// was stuttering whenever he went quiet, and the FPS counter reported the saver
+// instead of the phone, so the pacing is gone entirely.
 
 function tick(dt) {
   state.time += dt;
@@ -112,12 +91,19 @@ function tick(dt) {
 }
 
 document.getElementById('loading').remove();
+// Every display frame simulates and draws. dt is clamped so a long stall (tab
+// switch, GC pause) cannot teleport him, but ordinary frames are never skipped.
+let lastFrame = 0;
 renderer.setAnimationLoop((time) => {
-  // frameGate returns 0 on display frames we skip (high-refresh screens, or a
-  // quiet stretch) and otherwise the seconds since the last simulated frame.
-  const dt = frameGate(time, idlePace());
-  if (!dt) return;
-  tick(Math.min(dt, 0.05));
+  const now = time / 1000;
+  if (!lastFrame) {
+    lastFrame = now;
+    return;
+  }
+  const dt = Math.min(now - lastFrame, 0.05);
+  lastFrame = now;
+  if (dt <= 0) return;
+  tick(dt);
   renderer.render(scene, camera);
   updatePerf(dt, renderer);
 });

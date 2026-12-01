@@ -1,7 +1,7 @@
 // The beach ball. It lives on the rug; grab it and it floats up to your hand,
 // release to throw, or tap it for a nudge. Clawd chases it for a while, batting
-// it around until he loses interest. Kept close to the middle so it always
-// stays inside the area he is allowed to walk on.
+// it around until he loses interest. It has most of the rug to roll on, but the
+// soft wall stays within his reach so a resting ball never becomes unreachable.
 import { Mesh, MeshBasicMaterial, Plane, SphereGeometry, Vector3 } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import { addBond, hop, noteActivity, wake, walkTo } from './behavior.js';
@@ -16,7 +16,10 @@ const REST_Y = FLOOR_Y + BALL_RADIUS;
 // The finger target is bigger than the ball: on a phone a 0.26-radius sphere is
 // only a few millimetres across, and "grab the ball" should never miss.
 const PICK_RADIUS = 0.5;
-const PLAY_RADIUS = 1.9; // keeps the ball inside the area he can walk to
+// The ball roams most of the rug, not a small circle at his feet. He can walk to
+// 2.2 from the middle and stretch another 0.85, so a wall at 3.0 keeps a resting
+// ball reachable while leaving throws room to travel and bounce first.
+const PLAY_RADIUS = 3.0;
 const PLAY_SECONDS = 15;
 const EXTEND_SECONDS = 6;
 const MAX_THROW = 5.5;
@@ -44,7 +47,7 @@ export const ball = new Mesh(
 );
 ball.castShadow = true;
 ball.receiveShadow = true;
-ball.position.set(1.3, REST_Y, 0.95);
+ball.position.set(-2.2, REST_Y, 1.15);
 
 // Invisible sibling used only for hit-testing, so taps near the ball land.
 const hitSphere = new Mesh(new SphereGeometry(PICK_RADIUS, 14, 10), new MeshBasicMaterial({ visible: false }));
@@ -218,8 +221,8 @@ export function updateToy(dt) {
       velocity.z = 0;
     }
 
-    // The rug's play area is a soft wall: the ball bounces back instead of
-    // rolling somewhere he cannot walk.
+    // The play area is a soft wall: the ball bounces back instead of rolling
+    // somewhere he cannot reach.
     const limit = PLAY_RADIUS - BALL_RADIUS;
     const distance = Math.hypot(ball.position.x, ball.position.z);
     if (distance > limit) {

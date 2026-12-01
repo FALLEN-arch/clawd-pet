@@ -24,7 +24,7 @@ The shell handles what a browser tab would normally provide:
 - **Back button** closes the wardrobe, the settings sheet or the photo view, and only leaves the app when there is nothing left to close
 - **Save a photo** writes Polaroids straight into `Pictures/Clawd` through MediaStore, no storage permission needed
 - **Home-screen widget** shows his mood, level, days together and happiness, kept current by the game; tap it to open him
-- **Update prompt** asks GitHub Releases once a day; if a newer version is out, a small pill appears under the HUD that opens the APK download in your browser (Android still asks before installing). Skip it and it stays quiet for that version; everything is silent when offline
+- **Update prompt** asks GitHub Releases once a day; if a newer version is out, a small pill appears under the HUD that opens the APK download in your browser (Android still asks before installing). Settings → About also has a **Check for updates** button to ask right away. Skip a version and the pill stays quiet until the next one; everything is silent when offline
 - **The game itself is untouched** — same code, same save file, same day/night cycle
 
 Your progress is stored on the device, so the phone and the browser build do not share a save.
