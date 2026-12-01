@@ -67,6 +67,7 @@ export const state = {
   snoreTimer: 0,
   danceBeat: -1,
   petTravel: 0,
+  petHapticAt: -1,
   loveTimer: 0,
   boopTimes: [],
   gazeX: 0,

@@ -28,7 +28,6 @@ const autoWeatherButton = $('autoWeather');
 const soundButton = $('soundBtn');
 const hapticsButton = $('hapticsBtn');
 const perfButton = $('perfBtn');
-const qualityButton = $('qualityBtn');
 const logButton = $('logBtn');
 const motionButton = $('motionBtn');
 const perfBox = $('perf');
@@ -262,16 +261,14 @@ function syncPerfButton() {
   perfBox.classList.toggle('show', save.showPerf);
 }
 
-// High → Smooth → Potato → High. The stored 'balanced' key predates the
-// display name and is kept so existing saves keep their choice.
-const QUALITY_ORDER = ['high', 'balanced', 'potato'];
-const QUALITY_LABELS = { high: 'High', balanced: 'Smooth', potato: 'Potato' };
-
-function syncQualityButton() {
-  const label = QUALITY_LABELS[save.quality] || QUALITY_LABELS.high;
-  qualityButton.textContent = label;
-  qualityButton.setAttribute('aria-label', `Quality: ${label}. Tap to switch.`);
-}
+// The stored 'balanced' key predates the display name and stays so existing
+// saves keep their choice. A chip row makes all three levels visible at once
+// instead of hiding two behind a cycling button.
+const QUALITY_ITEMS = [
+  ['high', 'High', '🖼️'],
+  ['balanced', 'Smooth', '✨'],
+  ['potato', 'Potato', '🥔'],
+];
 
 function syncLogButton() {
   setToggle(logButton, save.debugLog, ['Stop', 'Start']);
@@ -396,11 +393,10 @@ export function initUI() {
     persist();
     haptic(25);
   });
-  syncQualityButton();
-  qualityButton.addEventListener('click', () => {
-    const next = QUALITY_ORDER.indexOf(save.quality) + 1;
-    save.quality = QUALITY_ORDER[next] || QUALITY_ORDER[0];
-    syncQualityButton();
+  makeChips($('qualityChips'), QUALITY_ITEMS, save.quality || 'high', (id) => {
+    // Re-applying the same quality would resize the drawing buffer for nothing.
+    if (save.quality === id) return;
+    save.quality = id;
     applyQuality();
     persist();
     haptic(15);

@@ -58,11 +58,14 @@ function followClawd(dt) {
   controls.target.z = z;
 }
 
-// Nothing moving, nobody touching, nothing in flight: draw at 30 fps (24 for a
-// long quiet spell, 20 asleep) instead of every vsync. The simulation still
-// receives the full real delta, so clocks, moods and sleeping stay in sync — the
-// skipped frames simply weren't going to look different.
+// Nothing moving, nobody touching, nothing in flight: draw at 30 fps instead of
+// every vsync. The simulation still receives the full real delta, so clocks,
+// moods and sleeping stay in sync — the skipped frames simply weren't going to
+// look different.
 function idlePace() {
+  // While the FPS counter is on, performance is what is being looked at: draw
+  // at the display rate so the number reports the device, not the battery saver.
+  if (save.showPerf) return 0;
   const quiet =
     (state.mode === 'idle' || state.mode === 'sleep') &&
     !state.walking &&
@@ -76,9 +79,9 @@ function idlePace() {
     state.time >= state.playUntil &&
     state.hopHeight <= 0.001;
   if (!quiet) return 0;
-  const away = state.time - state.lastActivity;
-  if (state.mode === 'sleep') return away > 45 ? 1 / 20 : 1 / 30;
-  return away > 45 ? 1 / 24 : 1 / 30;
+  // 30 fps is the floor even while he sleeps. Dropping to 20 made the FPS
+  // counter look like the game was stuck, not like it was saving battery.
+  return 1 / 30;
 }
 
 function tick(dt) {

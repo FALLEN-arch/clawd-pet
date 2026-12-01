@@ -340,6 +340,11 @@ export function partAt(ndc) {
 export function pet(hit, distance, speed) {
   noteActivity();
   if (state.mode === 'spin') return;
+  // A soft tick while the finger moves reads as him purring against your hand.
+  if (state.time - state.petHapticAt > 0.34) {
+    state.petHapticAt = state.time;
+    haptic(6);
+  }
   // He leans into the side being stroked and turns a little toward the finger.
   const local = body.worldToLocal(hit.point.clone());
   state.petLean = clamp(-local.x * 0.06, -0.09, 0.09);

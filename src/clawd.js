@@ -198,6 +198,8 @@ function pickExpression() {
   }
   if (state.wince > 0 || mode === 'spin') return 'wince';
   if (butterfly && butterfly.mode === 'landed') return 'love';
+  // Deep, calm petting melts him: heart eyes while the purr is strong.
+  if (state.purr > 0.78 && state.tickle < 0.1) return 'love';
   if (state.purr > 0.3 || state.tickle > 0.25 || mode === 'dance' || (mode === 'eat' && modeTime > 0.5) || state.joy > 0) return 'happy';
   return 'open';
 }

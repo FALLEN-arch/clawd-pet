@@ -59,10 +59,10 @@ function onPointerDown(event) {
   const ndcPoint = toNdc(event, ndc);
   const ballHit = ballAt(ndcPoint);
   const hit = partAt(ndcPoint);
-  // The ball only wins if it is actually nearer the camera than his body; a
-  // ball partly hidden behind him should not steal a stroke.
+  // The ball only wins if it is clearly nearer the camera than his body; a
+  // ball beside or behind him must not steal a stroke meant for him.
   const clawdDistance = hit ? camera.position.distanceTo(hit.point) : Infinity;
-  if (ballHit && ballHit.distance < clawdDistance && grabBall(event, ndcPoint)) {
+  if (ballHit && ballHit.distance + 0.12 < clawdDistance && grabBall(event, ndcPoint)) {
     debugLog('INPUT', `ball ${event.pointerType} ${Math.round(event.clientX)},${Math.round(event.clientY)}`);
     event.stopPropagation();
     return;

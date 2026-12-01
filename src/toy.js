@@ -1,22 +1,28 @@
-// The beach ball. It lives on the rug; you can drag and flick it, tap it for a
-// nudge, and Clawd chases it for a while, batting it around until he loses
-// interest. Kept close to the middle so it always stays inside the area he is
-// allowed to walk on.
-import { Mesh, Plane, SphereGeometry, Vector3 } from 'three';
+// The beach ball. It lives on the rug; grab it and it floats up to your hand,
+// release to throw, or tap it for a nudge. Clawd chases it for a while, batting
+// it around until he loses interest. Kept close to the middle so it always
+// stays inside the area he is allowed to walk on.
+import { Mesh, MeshBasicMaterial, Plane, SphereGeometry, Vector3 } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import { addBond, hop, noteActivity, wake, walkTo } from './behavior.js';
 import { say } from './ui.js';
 import { root } from './clawd.js';
 import { spawnSprite, starTexture } from './particles.js';
-import { pick, rand, state } from './state.js';
+import { damp, pick, rand, state } from './state.js';
 import { camera, canvas, canvasTexture, controls, FLOOR_Y, raycaster, scene, standard } from './world.js';
 
 const BALL_RADIUS = 0.26;
 const REST_Y = FLOOR_Y + BALL_RADIUS;
+// The finger target is bigger than the ball: on a phone a 0.26-radius sphere is
+// only a few millimetres across, and "grab the ball" should never miss.
+const PICK_RADIUS = 0.5;
 const PLAY_RADIUS = 1.9; // keeps the ball inside the area he can walk to
-const PLAY_SECONDS = 12;
+const PLAY_SECONDS = 15;
+const EXTEND_SECONDS = 6;
 const MAX_THROW = 5.5;
 const REACH = 0.85; // how close he has to be to bat it
+const BOUNCE_RADIUS = 0.62; // his body is solid; a ball thrown at him bounces back
+const HOLD_Y = REST_Y + 0.62; // picked up, the ball floats level with his chest
 const dragPlane = new Plane(new Vector3(0, 1, 0), -REST_Y);
 const dropPoint = new Vector3();
 
@@ -39,6 +45,10 @@ export const ball = new Mesh(
 ball.castShadow = true;
 ball.receiveShadow = true;
 ball.position.set(1.3, REST_Y, 0.95);
+
+// Invisible sibling used only for hit-testing, so taps near the ball land.
+const hitSphere = new Mesh(new SphereGeometry(PICK_RADIUS, 14, 10), new MeshBasicMaterial({ visible: false }));
+ball.add(hitSphere);
 scene.add(ball);
 
 const velocity = new Vector3();
@@ -47,7 +57,7 @@ let chasing = false;
 
 function hitAt(ndc) {
   raycaster.setFromCamera(ndc, camera);
-  return raycaster.intersectObject(ball, false)[0] || null;
+  return raycaster.intersectObject(ball, true)[0] || null;
 }
 
 /** The ball's hit under an NDC point, for deciding what a pointer pressed. */
@@ -55,11 +65,32 @@ export function ballAt(ndc) {
   return hitAt(ndc);
 }
 
+function planePointAt(ndc, y) {
+  dragPlane.constant = -y;
+  raycaster.setFromCamera(ndc, camera);
+  return raycaster.ray.intersectPlane(dragPlane, dropPoint) ? dropPoint : null;
+}
+
+function clampToPlayArea() {
+  const limit = PLAY_RADIUS - BALL_RADIUS;
+  const distance = Math.hypot(ball.position.x, ball.position.z);
+  if (distance > limit) {
+    ball.position.x *= limit / distance;
+    ball.position.z *= limit / distance;
+  }
+}
+
 export function grabBall(event, ndc) {
   if (!hitAt(ndc) || state.ballGrab || state.grab || state.floorPress) return false;
   unlockAudio();
   wake();
   noteActivity();
+  // Lifting happens on the grab itself: the ball floats up to chest height and
+  // follows the finger there, so releasing it is a real throw. Moving by the
+  // finger's delta (rather than absolute position) avoids a jump when the drag
+  // plane rises.
+  const height = Math.max(HOLD_Y, ball.position.y);
+  const start = planePointAt(ndc, height);
   state.ballGrab = {
     id: event.pointerId,
     velX: 0,
@@ -67,10 +98,11 @@ export function grabBall(event, ndc) {
     lastT: performance.now(),
     t: performance.now(),
     moved: 0,
+    planeY: height,
+    lastWorld: start ? start.clone() : new Vector3(ball.position.x, 0, ball.position.z),
   };
   state.playUntil = state.time + PLAY_SECONDS;
   velocity.set(0, 0, 0);
-  ball.position.y = REST_Y;
   controls.enabled = false;
   try {
     canvas.setPointerCapture(event.pointerId);
@@ -81,19 +113,16 @@ export function grabBall(event, ndc) {
 
 export function moveBall(ndc) {
   const grab = state.ballGrab;
-  if (!grab) return;
-  raycaster.setFromCamera(ndc, camera);
-  if (!raycaster.ray.intersectPlane(dragPlane, dropPoint)) return;
-  const limit = PLAY_RADIUS - BALL_RADIUS;
-  const distance = Math.hypot(dropPoint.x, dropPoint.z);
-  if (distance > limit) {
-    dropPoint.x *= limit / distance;
-    dropPoint.z *= limit / distance;
-  }
-  const dx = dropPoint.x - ball.position.x;
-  const dz = dropPoint.z - ball.position.z;
-  ball.position.x = dropPoint.x;
-  ball.position.z = dropPoint.z;
+  if (!grab || !grab.lastWorld) return;
+  const point = planePointAt(ndc, grab.planeY);
+  if (!point) return;
+  const dx = point.x - grab.lastWorld.x;
+  const dz = point.z - grab.lastWorld.z;
+  grab.lastWorld.copy(point);
+  if (Math.abs(dx) + Math.abs(dz) < 1e-6) return;
+  ball.position.x += dx;
+  ball.position.z += dz;
+  clampToPlayArea();
   grab.moved += Math.hypot(dx, dz);
   // Same smoothed world velocity as carrying Clawd, so a flick feels the same.
   const now = performance.now();
@@ -163,7 +192,10 @@ export function cancelBall() {
 
 export function updateToy(dt) {
   nudgeCooldown = Math.max(0, nudgeCooldown - dt);
-  if (!state.ballGrab) {
+  if (state.ballGrab) {
+    // Picked up: rise to the hold height, so it reads as being in your hand.
+    ball.position.y = damp(ball.position.y, state.ballGrab.planeY, 14, dt);
+  } else {
     velocity.y -= 9.8 * dt;
     ball.position.x += velocity.x * dt;
     ball.position.z += velocity.z * dt;
@@ -202,7 +234,35 @@ export function updateToy(dt) {
       }
     }
 
+    // He is solid: a ball thrown at him bounces off, and he reacts.
+    const toX = ball.position.x - root.position.x;
+    const toZ = ball.position.z - root.position.z;
+    const gap = Math.hypot(toX, toZ);
     const speed = Math.hypot(velocity.x, velocity.z);
+    if (
+      gap > 0.001 &&
+      gap < BOUNCE_RADIUS &&
+      speed > 0.7 &&
+      ball.position.y < 1.2 &&
+      !state.carried &&
+      !state.photoMode &&
+      state.mode !== 'sleep' &&
+      velocity.x * toX + velocity.z * toZ < 0 // only if it is coming at him
+    ) {
+      const nx = toX / gap;
+      const nz = toZ / gap;
+      const vn = velocity.x * nx + velocity.z * nz;
+      ball.position.x = root.position.x + nx * BOUNCE_RADIUS;
+      ball.position.z = root.position.z + nz * BOUNCE_RADIUS;
+      clampToPlayArea();
+      velocity.x -= 1.8 * vn * nx;
+      velocity.z -= 1.8 * vn * nz;
+      sfx.boing();
+      hop(4);
+      if (speed > 1.6) state.wince = Math.max(state.wince, 0.4);
+      if (state.time - state.saidAt > 1.4) say(pick(['hey!', 'ow!', 'watch it!', 'ball!!']));
+    }
+
     if (speed > 0.02) {
       ball.rotation.z -= (velocity.x / BALL_RADIUS) * dt;
       ball.rotation.x += (velocity.z / BALL_RADIUS) * dt;
@@ -245,6 +305,11 @@ function updateFetch() {
   const angle = distance > 0.01 ? Math.atan2(dx, dz) : rand(0, Math.PI * 2);
   velocity.set(Math.sin(angle) * 2.6, 1.7, Math.cos(angle) * 2.6);
   nudgeCooldown = 1.4;
+  // A bat keeps the rally going, but only while you are still playing with
+  // him; left alone he loses interest and the session ends on its own.
+  if (state.time - state.lastActivity < 8) {
+    state.playUntil = Math.max(state.playUntil, state.time + EXTEND_SECONDS);
+  }
   hop(5);
   sfx.boop();
   say(pick(['got it!', 'ball!!', 'again!', 'mine now']));

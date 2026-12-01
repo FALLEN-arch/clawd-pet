@@ -44,3 +44,12 @@ tags: []
 taskId: null
 ---
 Animation wind-downs use one shared scalar, state.poseEnergy (1 = full mode pose, 0 = relaxed), rather than per-mode blend fields: setMode() resets it to 1, modes with an outro assign clamp((end - modeTime) / settle, 0, 1) during their final stretch (dance 6.5s with a 0.6s settle, eat 2.1s with 0.6s), and clawd.js blends mode-driven arm angles toward the idle baseline (relaxed + (angle - relaxed) * poseEnergy) and multiplies leg angles by it. Because energy is 1 everywhere else the change is a no-op outside outtros, and the mode still ends via the existing setMode call. Hat lag is separate and velocity-based: state.swayRate (damped derivative of state.sway) feeds -clamp(swayRate * 0.045, ±0.3) into hatSocket.rotation.z, so it works for carry swings, dance and shake without per-source impulses.
+
+---
+id: d4ab2eca-e7db-4c15-b2d7-05b23cec05c8
+createdAt: 2026-12-01T13:10:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+v1.6.0 design decisions after device feedback. (1) Idle frame pacing now has a hard floor of 30 fps — the 24 fps idle / 20 fps sleep tiers made the FPS counter read 20 and look like a stuck game, so smoothness wins over the last bit of battery while he is quiet. (2) Quality is a chip row (High / Smooth / Potato) rather than a button that cycles through values, because a cycling button hides two of three levels and makes the setting look broken; the stored key `balanced` is kept for old saves. (3) The ball is grabbed by lifting it to chest height (HOLD_Y = REST_Y + 0.62) on pointerdown and moving it by finger *deltas* on a fixed horizontal drag plane (same technique as carrying Clawd), not by absolute ray position — raising the drag plane would otherwise teleport the ball toward the horizon on the first frame. Releasing throws it with the same 0.55/0.45 smoothed velocity as a Clawd flick. (4) A separate invisible 0.5-radius sphere is raycast for the ball hit target (MeshBasicMaterial with visible:false is still raycastable) so phone taps near the ball land; the ball must be 0.12 world units nearer the camera than Clawd before it steals a touch, so petting him still wins when the ball sits at his feet. (5) A thrown ball reflects off Clawd when moving toward him (dot(velocity, clawd→ball) < 0), which prevents his own fetch nudge from immediately re-triggering; the reaction is sfx.boing + hop + "hey!"/wince at speed. Rally extensions only happen while state.time - state.lastActivity < 8 s, so a player who walks away does not leave him batting the ball at full frame rate forever.

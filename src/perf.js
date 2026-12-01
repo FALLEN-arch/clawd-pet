@@ -14,8 +14,8 @@ export const perf = { fps: 60, ms: 16.7, ratio: 1, calls: 0, tris: 0 };
 //
 // `idleInterval` is the minimum seconds between drawn frames while nothing is
 // happening (0 = keep drawing at the display's pace). Simulating on skipped
-// frames is unnecessary when he is only breathing; drawing at 30 or 20 fps for
-// those stretches is most of the battery win.
+// frames is unnecessary when he is only breathing; drawing at 30 fps for those
+// stretches is most of the battery win.
 let prev = 0;
 let accum = 0;
 let intervals = [];
