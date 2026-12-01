@@ -23,6 +23,7 @@ The shell handles what a browser tab would normally provide:
 - **Immersive fullscreen**, edge to edge, with the display cutout drawn into the scene
 - **Back button** closes the wardrobe, the settings sheet or the photo view, and only leaves the app when there is nothing left to close
 - **Save a photo** writes Polaroids straight into `Pictures/Clawd` through MediaStore, no storage permission needed
+- **Home-screen widget** shows his mood, level, days together and happiness, kept current by the game; tap it to open him
 - **The game itself is untouched** — same code, same save file, same day/night cycle
 
 Your progress is stored on the device, so the phone and the browser build do not share a save.

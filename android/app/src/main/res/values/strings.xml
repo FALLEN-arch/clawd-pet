@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">CLAWD</string>
+    <string name="widget_waiting">waiting for clawd…</string>
+    <string name="widget_description">Clawd\'s mood, level and friendship at a glance. Tap to open him.</string>
+</resources>

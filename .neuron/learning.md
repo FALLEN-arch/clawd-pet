@@ -62,3 +62,21 @@ tags: []
 taskId: null
 ---
 Coplanar face z-fighting on the Clawd character: the body is a RoundedBoxGeometry whose top face sits at y = BODY_HEIGHT (1.5) in body-local space. Face/hat accessories placed with a top face at exactly 1.5 (the Vader mask's helmet band and faceplate did) fight the orange body top in the depth buffer, which reads as flickering black/orange patches at the top from the game's overhead-ish camera. Fix: keep accessory top faces off 1.5 — the helmet band now tops out at 1.55 (fully enclosing the body top so it cannot be seen) and the faceplate at 1.46 with the band filling the strip above it. Also prefer closed solids (full sphere) over open hemispheres for domes: a hemisphere's lower rim can expose backface-culled geometry from shallow camera angles.
+
+---
+id: 25b6edae-a3bb-4ba6-bbd6-fa95b2e204d3
+createdAt: 2026-12-01T12:00:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Android home-screen widget around a WebView game: implement an AppWidgetProvider (receiver in the manifest with android:exported="true", an APPWIDGET_UPDATE intent-filter and android.appwidget.provider meta-data pointing at res/xml/widget_info.xml). The launcher inflates a RemoteViews from res/layout, so stick to RemoteViews-safe views (LinearLayout, TextView, ProgressBar) and shape drawables; set progress with setProgressBar, text with setTextViewText and the tap target with PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), FLAG_UPDATE_CURRENT or FLAG_IMMUTABLE). The game pushes state through @JavascriptInterface updateWidget(mood, happy, level, days): store all four in SharedPreferences (apply) and call AppWidgetManager.updateAppWidget for getAppWidgetIds(ComponentName(context, ClawdWidget::class.java)) on a background executor, wrapped in try/catch because the executor shuts down with the activity. onUpdate re-reads the prefs so widget add, reboot and launcher restart all restore the last mood. updatePeriodMillis=0 avoids wake-ups; the game's mood-change push (plus a 30 s heartbeat, plus a forced flush on visibilitychange) keeps it current.
+
+---
+id: fc943cb8-07ab-4c1e-b13c-3d8d33a821a4
+createdAt: 2026-12-01T12:00:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Idle battery pacing in a Three.js rAF loop: make frameGate(time, idleInterval) skip display frames while `accum < Math.max(target, idleInterval)` and pass 1/30 (or 1/24 after 45 s quiet, 1/20 asleep) only when nothing can be seen moving — mode idle/sleep AND no walking, walkTarget, grab, carried, cookie, butterfly, photoMode and hopHeight. The simulation still receives the full accumulated delta, so clocks, sleep and bond timing stay real; the skipped frames only drop drawing rate. Reset to full rate on every interaction (pointer down anywhere, camera drag, wheel, opening a sheet) or the first centimetres of a drag happen at 24 fps. Do not gate only on `mode === 'idle'`: idle mode still hosts hops, walks and carried states that need smooth frames.

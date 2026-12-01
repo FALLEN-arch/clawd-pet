@@ -13,7 +13,7 @@ import {
 } from './particles.js';
 import { takePhoto } from './photo.js';
 import {
-  clamp, damp, dampAngle, easeOutCubic, friendshipLevel, loaded, pick, rand, save, state, wrapAngle,
+  clamp, damp, dampAngle, easeOutCubic, friendshipLevel, friendshipTitle, loaded, pick, rand, save, state, wrapAngle,
 } from './state.js';
 import { dismissHint, persist, say } from './ui.js';
 import { camera, canvasTexture, disposeObject, FLOOR_Y, raycaster, RUG_RADIUS, scene, standard } from './world.js';
@@ -59,8 +59,10 @@ export function addBond(amount) {
   const before = friendshipLevel();
   save.bond += amount;
   if (friendshipLevel() > before) {
+    const level = friendshipLevel();
+    const title = friendshipTitle();
     setTimeout(() => {
-      say(`friendship lvl ${friendshipLevel()}! 🧡`, 2.6);
+      say(`lvl ${level} — ${title} 🧡`, 2.6);
       spawnHearts(8, worldPoint(0, BODY_HEIGHT + 0.3, 0));
       hop(6);
       sfx.yay();
@@ -355,7 +357,11 @@ export function pet(hit, distance, speed) {
     }
   } else {
     state.purr = Math.min(1, state.purr + amount * 1.7);
-    if (state.purr > 0.55 && state.time - state.saidAt > 2.2) say(pick(['mrrrp~', '♥', 'more pls', 'so nice…', '✨', 'purrr']));
+    if (state.purr > 0.55 && state.time - state.saidAt > 2.2) {
+      const level = friendshipLevel();
+      const warm = level >= 4 && Math.random() < 0.3;
+      say(warm ? pick(["you're the best", 'i needed this', '…love you 🧡']) : pick(['mrrrp~', '♥', 'more pls', 'so nice…', '✨', 'purrr']));
+    }
   }
   state.happiness = Math.min(100, state.happiness + amount * 11);
   state.petTravel += distance;
@@ -615,7 +621,7 @@ export function greet() {
     spawnHearts(3, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
   } else if (friendshipLevel() >= 3) {
     state.happiness = 75;
-    say('I MISSED YOU!! 🧡', 2.6);
+    say(friendshipLevel() >= 5 ? "YOU'RE BACK!! 🧡 i missed you so much" : 'I MISSED YOU!! 🧡', 2.6);
     hop(7.5);
     spawnHearts(7, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
     sfx.yay();
@@ -624,6 +630,7 @@ export function greet() {
     state.sulking = true;
     say('…you left me 😤', 2.6);
   }
+  persist();
 }
 
 // Coming back to the app is not the same as launching it: he is already awake and
@@ -632,7 +639,7 @@ export function welcomeBack(secondsAway) {
   if (state.mode !== 'idle' || state.grab || state.carried || state.photoMode) return;
   if (secondsAway >= 12 * 3600 && friendshipLevel() >= 3) {
     state.happiness = Math.max(state.happiness, 75);
-    say('I missed you!! 🧡', 2.4);
+    say(friendshipLevel() >= 5 ? 'there you are!! i waited for you 🧡' : 'I missed you!! 🧡', 2.4);
     hop(7.5);
     spawnHearts(5, worldPoint(0, BODY_HEIGHT + 0.2, 0.2));
     sfx.yay();
@@ -713,6 +720,12 @@ function updateFidgets(dt) {
       const towardCamera = Math.atan2(camera.position.x - root.position.x, camera.position.z - root.position.z);
       state.idleYaw = towardCamera + rand(-0.9, 0.9);
       state.idleGaze.set(rand(-0.07, 0.07), rand(-0.04, 0.06));
+      // The longer you two have been together, the more he says out of nowhere.
+      if (friendshipLevel() >= 2 && Math.random() < 0.35) {
+        const level = friendshipLevel();
+        if (level >= 4) say(pick(["don't go yet.", 'i like having you here.', "you're my favorite.", 'best human.']), 2);
+        else say(pick(["i'm glad you're here.", 'hey you.', '…stay a while?', 'best day.']), 2);
+      }
       break;
     }
     case 'hop':

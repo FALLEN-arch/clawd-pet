@@ -77,6 +77,14 @@ GPU or the DOM was doing per frame.
 | P-073 | Darth Vader mask in FACE & EXTRAS: black helmet band and low dome with cheek flares, gloss faceplate that hides his real eyes, inward-tilted maroon lenses, silver nose ridge, three-bar triangular breathing grille and angled cheek tusks. Line: "i find your lack of treats disturbing." **v1.4.7** raises the band top to 1.55 (above the body's 1.5) and stops the faceplate at 1.46, because the first version put black and orange top faces on the same plane and they z-fought into flickering patches; the dome became a full sphere so its open underside can't be seen | `src/outfits.js` | VERIFY |
 | P-074 | Wardrobe matches Settings: HATS, FACE & EXTRAS and HANDS are each a sticker-card group, and "Surprise me" is a labelled row (Random outfit / 🎲 Roll) instead of a bare full-width button | `src/index.html`, `src/style.css` | VERIFY |
 
+## Pass 8 — Bond, battery and the home screen
+
+| ID | Item | Where | Status |
+| --- | --- | --- | --- |
+| P-075 | Native home-screen widget: cream sticker card with his current mood, lvl badge, happiness bar and days together. The game pushes mood/happiness/level/days through `ClawdAndroid.updateWidget` only when the mood changes (plus a 30 s heartbeat); the provider stores them in SharedPreferences and renders a RemoteViews layout. Tapping opens the app. Reboots and launcher restarts redraw from the saved prefs. | `ClawdWidget.kt`, `MainActivity.kt`, `res/layout/widget_clawd.xml`, `res/xml/widget_info.xml`, `res/drawable/widget_bg.xml`, `res/drawable/widget_badge.xml`, `AndroidManifest.xml`, `src/ui.js` | VERIFY |
+| P-076 | True bond: save v3 records `met` (first hello), Settings gets a BOND card with a level title, progress bar, "bond to next" count and days together. Levels now have names (new friend → buddy → friend → close friend → best friend → family), level-ups announce the title, and higher levels unlock warmer pet lines, spontaneous idle lines ("don't go yet", "you're my favorite") and a stronger 12 h welcome-back line. Old saves migrate `met` from `lastSeen`; nothing already owned is locked. | `src/state.js`, `src/behavior.js`, `src/index.html`, `src/style.css`, `src/ui.js` | VERIFY |
+| P-077 | Idle battery pacing: when he is idle or asleep with nothing in flight or touched, frames drop from the display rate to 30 fps, then 24 (idle) or 20 (asleep) after 45 s quiet. The simulation still advances by the full real delta, so sleep, moods and bond timers stay honest; any input returns to full rate immediately. | `src/perf.js`, `src/main.js` | VERIFY |
+
 ## Backlog
 
-Empty — the next pass starts from device reports.
+- Toy to play with (ball/laser) — next release.

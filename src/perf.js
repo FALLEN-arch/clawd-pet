@@ -11,12 +11,17 @@ export const perf = { fps: 60, ms: 16.7, ratio: 1, calls: 0, tris: 0 };
 // Returns the seconds to advance the simulation by, or 0 to skip this display
 // frame. Deltas come from the display's own clock, so the first frames also
 // teach it the refresh rate.
+//
+// `idleInterval` is the minimum seconds between drawn frames while nothing is
+// happening (0 = keep drawing at the display's pace). Simulating on skipped
+// frames is unnecessary when he is only breathing; drawing at 30 or 20 fps for
+// those stretches is most of the battery win.
 let prev = 0;
 let accum = 0;
 let intervals = [];
 let target = 0;
 
-export function frameGate(time) {
+export function frameGate(time, idleInterval = 0) {
   const t = time / 1000;
   if (!prev) {
     prev = t;
@@ -35,7 +40,7 @@ export function frameGate(time) {
     }
   }
   accum += delta;
-  if (accum < target) return 0;
+  if (accum < Math.max(target, idleInterval)) return 0;
   const dt = accum;
   accum = 0;
   return dt;

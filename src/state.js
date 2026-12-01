@@ -144,7 +144,7 @@ calmQuery.addEventListener('change', (event) => (state.calm = event.matches));
 
 // Bump when the save shape changes, and migrate in the block below instead of
 // letting an old save quietly lose a field.
-const SAVE_VERSION = 2;
+const SAVE_VERSION = 3;
 
 export const save = {
   version: SAVE_VERSION,
@@ -158,6 +158,7 @@ export const save = {
   quality: 'high',
   debugLog: false,
   bond: 0,
+  met: 0,
   hat: 'none',
   face: 'none',
   hand: 'none',
@@ -177,6 +178,11 @@ save.version = Number.isFinite(saved.version) ? saved.version : 1;
 if (save.version < SAVE_VERSION) {
   // v1 -> v2: haptics and weather defaults arrived with the fields above, so an
   // old save simply inherits them; nothing stored in v1 needs rewriting.
+  if (save.version < 3 && !save.met) {
+    // v2 -> v3: "met" is the day you first said hi. Older saves use their last
+    // seen stamp, the closest thing they kept to a first meeting.
+    save.met = save.lastSeen || Date.now();
+  }
   save.version = SAVE_VERSION;
 }
 
@@ -184,6 +190,28 @@ if (save.version < SAVE_VERSION) {
 export const loaded = { lastSeen: save.lastSeen, happy: save.happy };
 
 export const friendshipLevel = () => 1 + Math.floor(Math.sqrt(save.bond / 8));
+
+const LEVEL_TITLES = ['new friend', 'buddy', 'friend', 'close friend', 'best friend', 'family'];
+export const friendshipTitle = () => LEVEL_TITLES[Math.min(friendshipLevel(), LEVEL_TITLES.length) - 1];
+
+// The bond span for the current level: level 1 starts at 0, level 2 at 8, level
+// 3 at 32, level 4 at 72, and so on. Used for the bar and the "to next" count.
+const levelSpan = () => {
+  const level = friendshipLevel();
+  return { start: 8 * (level - 1) ** 2, next: 8 * level ** 2 };
+};
+
+export const levelProgress = () => {
+  const { start, next } = levelSpan();
+  return clamp((save.bond - start) / (next - start), 0, 1);
+};
+
+export const bondToNext = () => Math.max(1, Math.ceil(levelSpan().next - save.bond));
+
+export const daysTogether = () => {
+  if (!save.met) return 1;
+  return Math.max(1, Math.floor((Date.now() - save.met) / 86400000) + 1);
+};
 
 export function writeSave() {
   save.lastSeen = Date.now();

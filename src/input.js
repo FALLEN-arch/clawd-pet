@@ -58,6 +58,8 @@ function onPointerDown(event) {
   const hit = partAt(toNdc(event, ndc));
   debugLog('INPUT', `down ${event.pointerType} ${Math.round(event.clientX)},${Math.round(event.clientY)} hit=${hit ? hit.part : 'none'}`);
   if (!hit) {
+    // A touch on the rug is still you being here, even if it turns into a camera drag.
+    noteActivity();
     state.floorPress = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now(), moved: 0 };
     return;
   }
@@ -210,6 +212,7 @@ export function initInput() {
   addEventListener('pointermove', onPointerMove);
   addEventListener('pointerup', onPointerEnd);
   addEventListener('pointercancel', onPointerEnd);
+  addEventListener('wheel', () => noteActivity(), { passive: true });
   addEventListener('keydown', (event) => {
     if ((event.key === 's' || event.key === 'S') && !event.ctrlKey && !event.metaKey && !event.altKey) {
       unlockAudio();

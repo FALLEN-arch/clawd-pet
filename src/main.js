@@ -8,7 +8,7 @@ import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.
 import { initPhoto } from './photo.js';
 import { frameGate, updatePerf } from './perf.js';
 import { currentHour, damp, save, state } from './state.js';
-import { initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
+import { flushWidget, initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
 import { initWeather, updateWeather } from './weather.js';
 import { camera, centerSkyOnCamera, controls, renderer, scene, sunLight, updateDayCycle, updateFireflies } from './world.js';
 
@@ -35,6 +35,7 @@ document.addEventListener('visibilitychange', () => {
     hiddenAt = Date.now();
     cancelGrab();
     persist();
+    flushWidget();
   } else if (hiddenAt) {
     const away = (Date.now() - hiddenAt) / 1000;
     hiddenAt = 0;
@@ -54,6 +55,27 @@ function followClawd(dt) {
   camera.position.z += z - controls.target.z;
   controls.target.x = x;
   controls.target.z = z;
+}
+
+// Nothing moving, nobody touching, nothing in flight: draw at 30 fps (24 for a
+// long quiet spell, 20 asleep) instead of every vsync. The simulation still
+// receives the full real delta, so clocks, moods and sleeping stay in sync — the
+// skipped frames simply weren't going to look different.
+function idlePace() {
+  const quiet =
+    (state.mode === 'idle' || state.mode === 'sleep') &&
+    !state.walking &&
+    !state.walkTarget &&
+    !state.grab &&
+    !state.carried &&
+    !state.cookie &&
+    !state.butterfly &&
+    !state.photoMode &&
+    state.hopHeight <= 0.001;
+  if (!quiet) return 0;
+  const away = state.time - state.lastActivity;
+  if (state.mode === 'sleep') return away > 45 ? 1 / 20 : 1 / 30;
+  return away > 45 ? 1 / 24 : 1 / 30;
 }
 
 function tick(dt) {
@@ -82,9 +104,9 @@ function tick(dt) {
 
 document.getElementById('loading').remove();
 renderer.setAnimationLoop((time) => {
-  // frameGate returns 0 on display frames we skip (high-refresh screens) and
-  // otherwise the seconds since the last simulated frame.
-  const dt = frameGate(time);
+  // frameGate returns 0 on display frames we skip (high-refresh screens, or a
+  // quiet stretch) and otherwise the seconds since the last simulated frame.
+  const dt = frameGate(time, idlePace());
   if (!dt) return;
   tick(Math.min(dt, 0.05));
   renderer.render(scene, camera);

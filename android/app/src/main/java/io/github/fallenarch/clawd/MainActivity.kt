@@ -183,6 +183,20 @@ class MainActivity : Activity() {
             }
         }
 
+        // ---- Home-screen widget ---------------------------------------------------
+
+        @JavascriptInterface
+        fun updateWidget(mood: String, happy: Int, level: Int, days: Int) {
+            val context = applicationContext
+            try {
+                ioExecutor.execute {
+                    ClawdWidget.storeAndUpdate(context, mood, happy, level, days)
+                }
+            } catch (_: Exception) {
+                // The executor is shut down once the activity is destroyed.
+            }
+        }
+
         // ---- Debug log ------------------------------------------------------------
 
         @JavascriptInterface

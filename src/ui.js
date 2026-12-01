@@ -9,7 +9,10 @@ import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FA
 import { spawnHearts, spawnSprite, starTexture } from './particles.js';
 import { perf } from './perf.js';
 import { closePhoto, photoIsOpen } from './photo.js';
-import { clamp, currentHour, damp, friendshipLevel, pick, rand, save, state, writeSave } from './state.js';
+import {
+  bondToNext, clamp, currentHour, damp, daysTogether, friendshipLevel, friendshipTitle, levelProgress,
+  pick, rand, save, state, writeSave,
+} from './state.js';
 import { onWeatherChange, setWeather, WEATHERS } from './weather.js';
 import { applyQuality, camera } from './world.js';
 
@@ -41,6 +44,8 @@ let cardRect = null;
 let cardRectAt = -9;
 let moodWidth = '';
 let perfTextAt = 0;
+let widgetAt = -1e9;
+let widgetMood = '';
 
 // The status card is fixed; re-measuring it every frame forces a layout flush
 // in the middle of the render loop. Cache it and refresh only occasionally.
@@ -69,6 +74,33 @@ export function say(text, seconds = 1.4) {
 function refreshStats() {
   $('statTxt').textContent = `♥ ${save.pets} · boops ${save.boops} · 🍪 ${save.treats}`;
   $('lvl').textContent = 'lvl ' + friendshipLevel();
+  const level = friendshipLevel();
+  $('bondTitle').textContent = friendshipTitle();
+  $('bondLine').textContent = `lvl ${level} · ${bondToNext()} bond to lvl ${level + 1}`;
+  $('bondLvl').textContent = 'lvl ' + level;
+  $('bondDays').textContent = String(daysTogether());
+  $('bondFill').style.width = (levelProgress() * 100).toFixed(1) + '%';
+}
+
+// The home-screen widget lives in the shell's SharedPreferences. Push only when
+// the mood actually changes or on a slow heartbeat; this loop runs at 60 fps.
+function pushWidget(force = false) {
+  const bridge = globalThis.ClawdAndroid;
+  if (!bridge || typeof bridge.updateWidget !== 'function') return;
+  const mood = currentMood();
+  if (!force && mood === widgetMood && state.time - widgetAt < 30) return;
+  if (!force && state.time - widgetAt < 4) return;
+  widgetMood = mood;
+  widgetAt = state.time;
+  try {
+    bridge.updateWidget(mood, Math.round(state.happiness), friendshipLevel(), daysTogether());
+  } catch {}
+}
+
+// Called when the app goes to the background, so the home screen is already
+// current if it is killed instead of resumed.
+export function flushWidget() {
+  pushWidget(true);
 }
 
 export function persist() {
@@ -93,6 +125,7 @@ let focusBeforeSheet = null;
 let openedSheet = null;
 
 function openSheet(id) {
+  noteActivity();
   closeSheets();
   focusBeforeSheet = document.activeElement;
   const sheet = (openedSheet = $(id));
@@ -533,7 +566,12 @@ export function updateHud(dt, hour) {
   }
 
   const mood = currentMood();
-  if (moodText.textContent !== mood) moodText.textContent = mood;
+  if (moodText.textContent !== mood) {
+    moodText.textContent = mood;
+    pushWidget();
+  } else if (state.time - widgetAt > 30) {
+    pushWidget();
+  }
   const width = state.happiness.toFixed(1) + '%';
   if (width !== moodWidth) {
     moodWidth = width;
