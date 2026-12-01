@@ -80,3 +80,12 @@ tags: []
 taskId: null
 ---
 Idle battery pacing in a Three.js rAF loop: make frameGate(time, idleInterval) skip display frames while `accum < Math.max(target, idleInterval)` and pass 1/30 (or 1/24 after 45 s quiet, 1/20 asleep) only when nothing can be seen moving — mode idle/sleep AND no walking, walkTarget, grab, carried, cookie, butterfly, photoMode and hopHeight. The simulation still receives the full accumulated delta, so clocks, sleep and bond timing stay real; the skipped frames only drop drawing rate. Reset to full rate on every interaction (pointer down anywhere, camera drag, wheel, opening a sheet) or the first centimetres of a drag happen at 24 fps. Do not gate only on `mode === 'idle'`: idle mode still hosts hops, walks and carried states that need smooth frames.
+
+---
+id: 6e12d4b1-6af1-493c-994b-9bcc56079b4a
+createdAt: 2026-12-01T12:30:00.000Z
+importance: 4
+tags: []
+taskId: null
+---
+Beach-ball toy in the Clawd scene: put the ball in world space (`SphereGeometry` on the floor plane) and raycast it with the same `Raycaster` used for Clawd's body. Give the ball pointer priority only when its hit distance is nearer the camera than the body hit (`camera.position.distanceTo(hit.point)`), call `event.stopPropagation()` after grabbing it so OrbitControls never starts a rotation behind the drag, and set `canvas.setPointerCapture` so the drag survives leaving the canvas. Reuse the carry flick formula (0.55/0.45 smoothing, `Math.max(8, dt)` guard) for throw velocity, and measure a tap in world units (0.08) rather than pixels because the whole play area is only a few units across. Keep the ball inside a radial limit (1.9) smaller than the walk limit (2.2) so a nudged ball always stays somewhere Clawd can reach; gate idle frame pacing on `state.ballGrab` and `state.time < state.playUntil` or the ball visibly stutters at 24 fps. On visibilitychange, release the ball's pointer capture as well as the clawd grab, because a cancelled drag never delivers pointerup.

@@ -7,6 +7,7 @@ import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
 import { frameGate, updatePerf } from './perf.js';
+import { updateToy } from './toy.js';
 import { currentHour, damp, save, state } from './state.js';
 import { flushWidget, initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
 import { initWeather, updateWeather } from './weather.js';
@@ -71,6 +72,8 @@ function idlePace() {
     !state.cookie &&
     !state.butterfly &&
     !state.photoMode &&
+    !state.ballGrab &&
+    state.time >= state.playUntil &&
     state.hopHeight <= 0.001;
   if (!quiet) return 0;
   const away = state.time - state.lastActivity;
@@ -84,6 +87,7 @@ function tick(dt) {
   state.bubbleAge += dt;
   const hour = updateDayCycle(currentHour());
   const pose = updateBehavior(dt);
+  updateToy(dt);
   updatePose(dt, pose);
   updateFireflies();
   updateWeather(dt);

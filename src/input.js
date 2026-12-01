@@ -7,6 +7,7 @@ import {
 } from './behavior.js';
 import { root } from './clawd.js';
 import { clamp, state } from './state.js';
+import { ballAt, cancelBall, grabBall, moveBall, releaseBall, stopPlaying } from './toy.js';
 import { setMotionStatus } from './ui.js';
 import { camera, canvas, controls, raycaster } from './world.js';
 
@@ -51,18 +52,31 @@ function startCarry(grab) {
 
 function onPointerDown(event) {
   // One finger owns him at a time: a second finger must not steal the grab.
-  if (state.grab || state.floorPress) return;
+  if (state.grab || state.floorPress || state.ballGrab) return;
   unlockAudio();
   state.pointerType = event.pointerType;
   toNdc(event, state.pointer);
-  const hit = partAt(toNdc(event, ndc));
+  const ndcPoint = toNdc(event, ndc);
+  const ballHit = ballAt(ndcPoint);
+  const hit = partAt(ndcPoint);
+  // The ball only wins if it is actually nearer the camera than his body; a
+  // ball partly hidden behind him should not steal a stroke.
+  const clawdDistance = hit ? camera.position.distanceTo(hit.point) : Infinity;
+  if (ballHit && ballHit.distance < clawdDistance && grabBall(event, ndcPoint)) {
+    debugLog('INPUT', `ball ${event.pointerType} ${Math.round(event.clientX)},${Math.round(event.clientY)}`);
+    event.stopPropagation();
+    return;
+  }
   debugLog('INPUT', `down ${event.pointerType} ${Math.round(event.clientX)},${Math.round(event.clientY)} hit=${hit ? hit.part : 'none'}`);
   if (!hit) {
     // A touch on the rug is still you being here, even if it turns into a camera drag.
+    // It also ends a ball chase, so a rug tap still calls him.
     noteActivity();
+    stopPlaying();
     state.floorPress = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now(), moved: 0 };
     return;
   }
+  stopPlaying();
   controls.enabled = false;
   try {
     canvas.setPointerCapture(event.pointerId);
@@ -91,6 +105,10 @@ function onPointerMove(event) {
   toNdc(event, state.pointer);
   state.lastPointerMove = state.time;
   state.pointerType = event.pointerType;
+  if (state.ballGrab) {
+    if (event.pointerId === state.ballGrab.id) moveBall(state.pointer);
+    return;
+  }
   const press = state.floorPress;
   if (press && event.pointerId === press.id) {
     press.moved = Math.max(press.moved, Math.hypot(event.clientX - press.x, event.clientY - press.y));
@@ -99,7 +117,8 @@ function onPointerMove(event) {
   const grab = state.grab;
   if (!grab) {
     if (event.pointerType === 'mouse' && event.target === canvas) {
-      canvas.style.cursor = partAt(toNdc(event, ndc)) ? 'grab' : '';
+      const ndcPoint = toNdc(event, ndc);
+      canvas.style.cursor = partAt(ndcPoint) || ballAt(ndcPoint) ? 'grab' : '';
     }
     return;
   }
@@ -155,6 +174,7 @@ function onPointerMove(event) {
 // Leaving the app mid-touch means no pointerup ever arrives: clear the press and
 // set him down, or the next launch starts with the camera controls still off.
 export function cancelGrab() {
+  cancelBall();
   const grab = state.grab;
   state.floorPress = null;
   if (!grab) return;
@@ -170,7 +190,11 @@ export function cancelGrab() {
 }
 
 function onPointerEnd(event) {
-  debugLog('INPUT', `up ${event.type} grabbed=${!!state.grab} lifted=${!!state.grab?.lifted}`);
+  debugLog('INPUT', `up ${event.type} grabbed=${!!state.grab} lifted=${!!state.grab?.lifted} ball=${!!state.ballGrab}`);
+  if (state.ballGrab) {
+    if (event.pointerId === state.ballGrab.id) releaseBall(event);
+    return;
+  }
   const press = state.floorPress;
   if (press && event.pointerId === press.id) {
     state.floorPress = null;

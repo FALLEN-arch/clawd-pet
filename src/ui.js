@@ -506,6 +506,7 @@ function currentMood() {
   if (mode === 'stargaze') return 'stargazing ✨';
   if (mode === 'yawn') return 'sleepy 🥱';
   if (state.carried) return 'up in the air ☁️';
+  if (state.time < state.playUntil) return 'playing ball ⚽';
   if (state.tickle > 0.3) return 'giggly 🤭';
   if (state.purr > 0.3) return 'loving the pets ✨';
   if (state.walking) return 'on a stroll 🐾';
