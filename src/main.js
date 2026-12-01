@@ -2,6 +2,7 @@
 import { updatePurr, updateRain } from './audio.js';
 import { carryClawd, dropClawd, greet, setMode, shake, startQuest, updateBehavior, walkTo, welcomeBack } from './behavior.js';
 import { body, root, updatePose, yawGroup } from './clawd.js';
+import { startDebugLog, updateDebugLog } from './debuglog.js';
 import { cancelGrab, initInput } from './input.js';
 import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.js';
 import { initPhoto } from './photo.js';
@@ -15,6 +16,7 @@ initUI();
 initPhoto();
 initInput();
 initWeather();
+if (save.debugLog) startDebugLog();
 
 function setHour(hour) {
   state.autoTime = false;
@@ -75,6 +77,7 @@ function tick(dt) {
   updateViewShift(dt);
   centerSkyOnCamera();
   updateHud(dt, hour);
+  updateDebugLog(dt);
 }
 
 document.getElementById('loading').remove();

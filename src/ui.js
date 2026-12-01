@@ -2,6 +2,7 @@
 import { ACESFilmicToneMapping, Vector3, WebGLRenderer } from 'three';
 import { sfx, unlockAudio } from './audio.js';
 import { dismissButterfly, enterPhotoMode, giveTreat, hop, noteActivity, startDance, wake } from './behavior.js';
+import { debugLog, debugLoggingAvailable, startDebugLog, stopDebugLog } from './debuglog.js';
 import { haptic } from './haptics.js';
 import { BODY_HEIGHT, body, LEG_LENGTH, wearFace, wearHand, wearHat, worldPoint } from './clawd.js';
 import { buildFace, buildHat, buildHandItem, drawOutfitThumbnail, FACE_LINES, FACES, HAND_LINES, HANDS, HAT_LINES, HATS } from './outfits.js';
@@ -25,6 +26,7 @@ const soundButton = $('soundBtn');
 const hapticsButton = $('hapticsBtn');
 const perfButton = $('perfBtn');
 const qualityButton = $('qualityBtn');
+const logButton = $('logBtn');
 const perfBox = $('perf');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
@@ -53,6 +55,7 @@ function cardBounds() {
 addEventListener('resize', () => (cardRect = null));
 
 export function say(text, seconds = 1.4) {
+  debugLog('SAY', text);
   bubble.textContent = text;
   bubble.classList.add('show');
   bubbleWidth = bubble.offsetWidth;
@@ -227,6 +230,11 @@ function syncQualityButton() {
   qualityButton.classList.toggle('on', save.quality === 'balanced');
 }
 
+function syncLogButton() {
+  logButton.textContent = save.debugLog ? '📝 On' : '📝 Off';
+  logButton.classList.toggle('on', save.debugLog);
+}
+
 export function syncTimeControls() {
   autoTimeButton.classList.toggle('on', state.autoTime);
   autoTimeButton.textContent = state.autoTime ? '⏱ Auto' : '⏱ Manual';
@@ -359,6 +367,18 @@ export function initUI() {
     save.showPerf = !save.showPerf;
     syncPerfButton();
     persist();
+  });
+  // The log writes into the Android shell's Downloads folder, so the option only
+  // makes sense there; a browser hides the section.
+  $('debugLogSection').hidden = !debugLoggingAvailable();
+  syncLogButton();
+  logButton.addEventListener('click', () => {
+    save.debugLog = !save.debugLog;
+    if (save.debugLog) startDebugLog();
+    else stopDebugLog();
+    syncLogButton();
+    persist();
+    haptic(15);
   });
 
   makeChips($('weatherChips'), WEATHERS, save.autoWeather ? null : save.weather, (id) => {

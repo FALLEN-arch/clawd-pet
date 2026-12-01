@@ -16,6 +16,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.window.OnBackInvokedDispatcher
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
@@ -24,6 +25,11 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import java.io.BufferedWriter
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -36,6 +42,13 @@ class MainActivity : Activity() {
 
     private lateinit var webView: WebView
     private val ioExecutor = Executors.newSingleThreadExecutor()
+
+    // Debug log state. Appends happen on the io thread only; the lock guards the
+    // writer against a stop arriving while a batch is being written.
+    private val logLock = Any()
+    private val logTime = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    private var logWriter: BufferedWriter? = null
+    private var logPath = ""
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,9 +92,19 @@ class MainActivity : Activity() {
             override fun onPermissionRequest(request: PermissionRequest) {
                 request.grant(request.resources)
             }
+
+            // Console output is part of the debug log; page-level JS also forwards
+            // its own batches, but this catches anything that escapes the patch.
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                appendAsync(
+                    "CONSOLE/${message.messageLevel()}",
+                    "${message.message()} (${message.sourceId()}:${message.lineNumber()})",
+                )
+                return true
+            }
         }
 
-        webView.addJavascriptInterface(PhotoBridge(), "ClawdAndroid")
+        webView.addJavascriptInterface(NativeBridge(), "ClawdAndroid")
         webView.loadUrl("file:///android_asset/clawd.html")
 
         // Android 13+ drives back through the dispatcher; the legacy override below
@@ -147,7 +170,7 @@ class MainActivity : Activity() {
 
     // ---- Photo saving -----------------------------------------------------------
 
-    private inner class PhotoBridge {
+    private inner class NativeBridge {
         @JavascriptInterface
         fun savePhoto(dataUrl: String, filename: String) {
             ioExecutor.execute {
@@ -158,6 +181,128 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        // ---- Debug log ------------------------------------------------------------
+
+        @JavascriptInterface
+        fun startLog() {
+            ioExecutor.execute {
+                val path = openLog()
+                runOnUiThread {
+                    val message =
+                        if (path != null) "Logging to $path" else "Could not start logging"
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun log(lines: String) = appendAsync("JS", lines)
+
+        @JavascriptInterface
+        fun stopLog() {
+            ioExecutor.execute {
+                finishLog()
+                runOnUiThread {
+                    val message =
+                        if (logPath.isNotEmpty()) "Log saved to $logPath" else "Log stopped"
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    // ---- Debug log --------------------------------------------------------------
+
+    /**
+     * Opens a new log under Download/ClawdLogs through MediaStore (no permission on
+     * API 29+), falling back to the app's own external files dir if the insert fails.
+     */
+    private fun openLog(): String? {
+        finishLog()
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val name = "clawd-$stamp.log"
+        var writer: BufferedWriter? = null
+        var path = ""
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, name)
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/ClawdLogs")
+            }
+            val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) writer = contentResolver.openOutputStream(uri)?.bufferedWriter()
+            path = "/storage/emulated/0/Download/ClawdLogs/$name"
+        } catch (_: Exception) {
+            writer = null
+        }
+        if (writer == null) {
+            val dir = getExternalFilesDir("logs") ?: File(filesDir, "logs")
+            dir.mkdirs()
+            val file = File(dir, name)
+            writer = file.bufferedWriter()
+            path = file.absolutePath
+        }
+        synchronized(logLock) {
+            logWriter = writer
+            logPath = path
+            try {
+                logWriter?.apply {
+                    write("Clawd debug log — $stamp\n")
+                    write("package $packageName ${versionName()}\n")
+                    write("device ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})\n")
+                    write("android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n\n")
+                    flush()
+                }
+            } catch (_: Exception) {
+                logWriter = null
+            }
+        }
+        return if (logWriter != null) path else null
+    }
+
+    private fun versionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+    } catch (_: Exception) {
+        "?"
+    }
+
+    private fun appendAsync(tag: String, text: String) {
+        try {
+            ioExecutor.execute { append(tag, text) }
+        } catch (_: Exception) {
+            // The executor is shut down once the activity is destroyed.
+        }
+    }
+
+    /** Writes a (possibly multi-line) batch; called on the io thread. */
+    private fun append(tag: String, text: String) {
+        synchronized(logLock) {
+            val writer = logWriter ?: return
+            try {
+                val stamp = logTime.format(Date())
+                for (line in text.lineSequence()) {
+                    writer.write("$stamp $tag $line")
+                    writer.newLine()
+                }
+                writer.flush()
+            } catch (_: Exception) {
+                try {
+                    writer.close()
+                } catch (_: Exception) {}
+                logWriter = null
+            }
+        }
+    }
+
+    private fun finishLog() {
+        synchronized(logLock) {
+            try {
+                logWriter?.flush()
+                logWriter?.close()
+            } catch (_: Exception) {}
+            logWriter = null
         }
     }
 
@@ -187,7 +332,21 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        appendAsync("APP", "onResume")
+    }
+
+    override fun onPause() {
+        appendAsync("APP", "onPause")
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        ioExecutor.execute {
+            append("APP", "onDestroy")
+            finishLog()
+        }
         ioExecutor.shutdown()
         webView.destroy()
         super.onDestroy()

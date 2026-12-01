@@ -156,6 +156,7 @@ export const save = {
   haptics: true,
   showPerf: false,
   quality: 'high',
+  debugLog: false,
   bond: 0,
   hat: 'none',
   face: 'none',

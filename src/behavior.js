@@ -1,6 +1,7 @@
 // What Clawd decides to do: moods, walking, quests, the cookie and the butterfly.
 import { BoxGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, PlaneGeometry, Plane, Vector3 } from 'three';
 import { sfx, unlockAudio } from './audio.js';
+import { debugLog } from './debuglog.js';
 import { haptic } from './haptics.js';
 import {
   arms, BODY_DEPTH, BODY_HEIGHT, body, bodyMesh, hatSocket, hitMeshes, igniteHandItem, inkMaterial, LEG_LENGTH, root, tripPivot, worldPoint, yawGroup,
@@ -31,6 +32,7 @@ export function setMode(mode) {
   state.mode = mode;
   state.modeTime = 0;
   state.poseEnergy = 1;
+  debugLog('MODE', mode);
 }
 
 function joltHat(force) {

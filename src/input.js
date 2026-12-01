@@ -1,6 +1,7 @@
 // Pointer, keyboard and device-motion input.
 import { Plane, Vector2, Vector3 } from 'three';
 import { unlockAudio } from './audio.js';
+import { debugLog } from './debuglog.js';
 import {
   boop, carryClawd, clampToWalkArea, dropClawd, floorPointAt, noteActivity, partAt, pet, shake, tapFloor, wake,
 } from './behavior.js';
@@ -55,6 +56,7 @@ function onPointerDown(event) {
   state.pointerType = event.pointerType;
   toNdc(event, state.pointer);
   const hit = partAt(toNdc(event, ndc));
+  debugLog('INPUT', `down ${event.pointerType} ${Math.round(event.clientX)},${Math.round(event.clientY)} hit=${hit ? hit.part : 'none'}`);
   if (!hit) {
     state.floorPress = { id: event.pointerId, x: event.clientX, y: event.clientY, t: performance.now(), moved: 0 };
     return;
@@ -166,6 +168,7 @@ export function cancelGrab() {
 }
 
 function onPointerEnd(event) {
+  debugLog('INPUT', `up ${event.type} grabbed=${!!state.grab} lifted=${!!state.grab?.lifted}`);
   const press = state.floorPress;
   if (press && event.pointerId === press.id) {
     state.floorPress = null;

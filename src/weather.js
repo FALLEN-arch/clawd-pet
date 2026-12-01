@@ -7,6 +7,7 @@ import {
 } from 'three';
 import { setHandWeather } from './clawd.js';
 import { shakeOff } from './behavior.js';
+import { debugLog } from './debuglog.js';
 import { clamp, damp, pick, rand, save, state, writeSave } from './state.js';
 import { canvasTexture, FLOOR_Y, scene } from './world.js';
 
@@ -45,6 +46,7 @@ export function setWeather(id, quiet = false) {
   state.weather = id;
   save.weather = id;
   writeSave();
+  debugLog('WEATHER', id);
   setHandWeather(id);
   scheduleNext();
   let line = WEATHER_LINES[id];
