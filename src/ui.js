@@ -27,6 +27,7 @@ const hapticsButton = $('hapticsBtn');
 const perfButton = $('perfBtn');
 const qualityButton = $('qualityBtn');
 const logButton = $('logBtn');
+const motionButton = $('motionBtn');
 const perfBox = $('perf');
 const bubbleAnchor = new Vector3();
 const viewCenter = new Vector3();
@@ -209,48 +210,51 @@ function chooseHand(id, quiet) {
   }
 }
 
+function setToggle(button, on, labels) {
+  button.textContent = on ? labels[0] : labels[1];
+  button.classList.toggle('on', on);
+  button.setAttribute('aria-pressed', String(on));
+}
+
 function syncSoundButton() {
-  soundButton.textContent = save.sound ? '🔊 On' : '🔇 Off';
-  soundButton.classList.toggle('on', save.sound);
+  setToggle(soundButton, save.sound, ['On', 'Off']);
 }
 
 function syncHapticsButton() {
-  hapticsButton.textContent = save.haptics ? '📳 On' : '📴 Off';
-  hapticsButton.classList.toggle('on', save.haptics);
+  setToggle(hapticsButton, save.haptics, ['On', 'Off']);
 }
 
 function syncPerfButton() {
-  perfButton.textContent = save.showPerf ? '📊 On' : '📊 Off';
-  perfButton.classList.toggle('on', save.showPerf);
+  setToggle(perfButton, save.showPerf, ['On', 'Off']);
   perfBox.classList.toggle('show', save.showPerf);
 }
 
 function syncQualityButton() {
-  qualityButton.textContent = save.quality === 'balanced' ? '🎨 Balanced' : '🎨 High';
-  qualityButton.classList.toggle('on', save.quality === 'balanced');
+  const smooth = save.quality === 'balanced';
+  qualityButton.textContent = smooth ? 'Smooth' : 'High';
+  qualityButton.setAttribute('aria-label', `Quality: ${smooth ? 'Smooth' : 'High'}. Tap to switch.`);
 }
 
 function syncLogButton() {
-  logButton.textContent = save.debugLog ? '📝 On' : '📝 Off';
-  logButton.classList.toggle('on', save.debugLog);
+  setToggle(logButton, save.debugLog, ['Stop', 'Start']);
 }
 
 export function syncTimeControls() {
-  autoTimeButton.classList.toggle('on', state.autoTime);
-  autoTimeButton.textContent = state.autoTime ? '⏱ Auto' : '⏱ Manual';
+  setToggle(autoTimeButton, state.autoTime, ['Auto', 'Manual']);
   timeSlider.value = currentHour();
   timeLabel.textContent = formatHour(currentHour());
 }
 
 export function syncWeatherControls() {
-  autoWeatherButton.classList.toggle('on', save.autoWeather);
-  autoWeatherButton.textContent = save.autoWeather ? '⏱ Auto' : '⏱ Manual';
+  setToggle(autoWeatherButton, save.autoWeather, ['Auto', 'Manual']);
   if (save.autoWeather) selectChip($('weatherChips'), null);
   else selectChip($('weatherChips'), save.weather);
 }
 
 export function setMotionStatus(text) {
   $('motionStatus').textContent = text || (state.motionSeen ? 'Listening. Shake your phone!' : '');
+  motionButton.textContent = state.motionSeen ? 'Listening' : 'Enable';
+  motionButton.classList.toggle('on', state.motionSeen);
 }
 
 async function requestMotion() {

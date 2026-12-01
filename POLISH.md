@@ -53,7 +53,7 @@ GPU or the DOM was doing per frame.
 
 | ID | Item | Where | Status |
 | --- | --- | --- | --- |
-| P-060 | Quality is a manual choice: High (capped DPR, up to 2×) or Balanced (1.5×). **The first version scaled itself automatically; it was removed in v1.4.3** — resizing the drawing buffer flashed the sky-blue page behind the canvas and the picture visibly softened mid-play | `src/world.js`, `src/ui.js`, `src/state.js` | VERIFY |
+| P-060 | Quality is a manual choice: High (capped DPR, up to 2×) or Smooth (1.5×; the save value is still `balanced`). **The first version scaled itself automatically; it was removed in v1.4.3** — resizing the drawing buffer flashed the sky-blue page behind the canvas and the picture visibly softened mid-play | `src/world.js`, `src/ui.js`, `src/state.js` | VERIFY |
 | P-061 | Frame pacing: panels faster than ~105 Hz are paced to ~60 fps (144 Hz to ~72) instead of rendering every vsync | `src/perf.js` | VERIFY |
 | P-062 | Shadow map 2048 → 1024 and `PCFShadowMap` instead of `PCFSoftShadowMap`; same 18-unit footprint, a quarter of the shadow fill | `src/world.js` | VERIFY |
 | P-063 | No MSAA on coarse pointers (DPR ≥ 1.5 already oversamples), `stencil: false`, `powerPreference: 'high-performance'` | `src/world.js` | VERIFY |
@@ -62,6 +62,7 @@ GPU or the DOM was doing per frame.
 | P-066 | Projection matrix rebuilt only when camera zoom actually changes | `src/ui.js` | VERIFY |
 | P-067 | Settings gets a 📊 Performance toggle showing fps, frame ms, pixel ratio and draw calls — for reporting lag with numbers | `src/index.html`, `src/ui.js`, `src/perf.js`, `src/style.css` | VERIFY |
 | P-068 | Weather section de-cluttered: Auto/Manual sits in the same row as the Clear/Rain/Snow chips instead of on its own line above them | `src/index.html`, `src/style.css` | VERIFY |
+| P-072 | Settings rebuilt for normal readers: each topic is its own sticker-card group (TIME OF DAY, WEATHER, SOUND & FEEL, GRAPHICS, HELP, ABOUT) with a plain-language label plus one-line explanation and a value button on the right. PERFORMANCE → GRAPHICS, Balanced → Smooth, DEBUG LOG → HELP / Activity log (Start/Stop), SHAKE TO WAKE folded in as a row, SOUND/HAPTICS merged. Buttons now read On/Off instead of emoji+state | `src/index.html`, `src/style.css`, `src/ui.js` | VERIFY |
 
 ## Pass 6 — Diagnostics
 

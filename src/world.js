@@ -53,9 +53,9 @@ function createRenderer() {
   }
 }
 
-// High draws at the (capped) device pixel ratio; Balanced at 1.5x, which is
-// noticeably cheaper on phones and still crisp. Chosen in Settings, never
-// changed automatically.
+// High draws at the (capped) device pixel ratio; "Smooth" (saved as 'balanced')
+// at 1.5x, which is noticeably cheaper on phones and still crisp. Chosen in
+// Settings, never changed automatically.
 export const qualityDpr = () => Math.min(devicePixelRatio, save.quality === 'balanced' ? 1.5 : 2);
 
 export const renderer = createRenderer();

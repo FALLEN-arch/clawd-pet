@@ -1,6 +1,6 @@
 // Frame pacing and stats.
 //
-// Resolution is a deliberate choice (High/Balanced in Settings), never an
+// Resolution is a deliberate choice (High/Smooth in Settings), never an
 // automatic one: resizing the WebGL drawing buffer mid-session clears it for a
 // frame — which flashes the sky-blue page behind the canvas — and the automatic
 // version also visibly softened the picture while you were playing.

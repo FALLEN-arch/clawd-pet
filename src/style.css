@@ -68,10 +68,23 @@ button.on{background:var(--ink);color:#fff}
 .chip canvas{width:44px;height:44px;display:block}
 .chip.sel{background:var(--orange);color:#fff}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-/* Keep the Auto/Manual button beside the weather chips instead of above them. */
-.weather-row{flex-wrap:nowrap;align-items:stretch}
-.weather-row .chips{flex:1;min-width:0;padding:0}
 .note{font-size:12px;color:var(--muted);line-height:1.55;margin-top:8px}
+
+/* Settings: one sticker card per idea, a label and its control on each row. */
+.group{background:#fff;border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);margin-top:12px;overflow:hidden}
+.group>h3{margin:0;padding:9px 12px;font-size:11px;color:var(--ink);letter-spacing:.12em;background:rgba(217,119,87,.16);border-bottom:2px solid var(--ink)}
+.srow{display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:52px}
+.srow+.srow{border-top:2px dashed rgba(43,33,24,.16)}
+.slabel{flex:1;min-width:0;line-height:1.35}
+.slabel b{display:block;font-size:14px}
+.slabel small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.slabel .status{color:var(--orange-d);font-weight:700}
+.srow>button{flex:none;min-width:84px;padding:8px 14px;box-shadow:2px 2px 0 var(--ink)}
+.srow>button:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+.time-row input{flex:1;min-width:0}
+.group>.chips{padding:0 12px 12px}
+.group>.note{padding:12px 12px 0;margin-top:0}
+.group>.link{margin:10px 12px 12px}
 input[type=range]{flex:1;accent-color:var(--orange);min-width:150px;min-height:44px}
 #timeLabel{font-weight:800;min-width:52px}
 a.link{display:inline-flex;align-items:center;min-height:44px;color:var(--ink);font-size:13px;font-weight:800;text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:4px}
