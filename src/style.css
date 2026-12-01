@@ -43,6 +43,18 @@ button.on{background:var(--ink);color:#fff}
 #hint b{color:var(--ink);text-decoration:underline;text-decoration-color:var(--orange);text-decoration-thickness:2px;text-underline-offset:3px}
 #hint.gone{opacity:0}
 
+/* Update pill: sits under the HUD card (update.js measures it). No z-index, so
+   the scrim and sheets still cover it while Settings is open. */
+#updateBanner{position:fixed;left:max(14px,env(safe-area-inset-left));top:130px;display:flex;align-items:center;gap:6px;transition:opacity .3s}
+#updateBanner[hidden]{display:none}
+#updateBanner a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 12px;font-size:13px;font-weight:800;
+  color:#fff;background:var(--orange);border:2px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);text-decoration:none}
+#updateBanner a span{font-weight:700;opacity:.85}
+#updateBanner a:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+#updateDismiss{flex:none;min-width:40px;min-height:40px;padding:0;font-size:12px;border-radius:10px;box-shadow:2px 2px 0 var(--ink)}
+#updateDismiss:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink)}
+body.photo #updateBanner{opacity:0;pointer-events:none}
+
 #bubble{position:fixed;left:0;top:0;pointer-events:none;background:#fff;border:2px solid var(--ink);border-radius:12px;
         padding:6px 11px;font-size:14px;font-weight:700;white-space:nowrap;box-shadow:3px 3px 0 var(--ink);
         opacity:0;transform-origin:50% 100%;transition:opacity .15s;will-change:transform}

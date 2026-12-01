@@ -8,6 +8,7 @@ import { drawGlyph, GLYPH_FONT, updateParticles, zzzTexture } from './particles.
 import { initPhoto } from './photo.js';
 import { frameGate, updatePerf } from './perf.js';
 import { updateToy } from './toy.js';
+import { initUpdatePrompt } from './update.js';
 import { currentHour, damp, save, state } from './state.js';
 import { flushWidget, initUI, persist, say, syncTimeControls, updateHud, updateViewShift } from './ui.js';
 import { initWeather, updateWeather } from './weather.js';
@@ -17,6 +18,7 @@ initUI();
 initPhoto();
 initInput();
 initWeather();
+initUpdatePrompt();
 if (save.debugLog) startDebugLog();
 
 function setHour(hour) {

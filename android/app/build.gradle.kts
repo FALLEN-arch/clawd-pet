@@ -14,8 +14,10 @@ android {
         applicationId = "io.github.fallenarch.clawd"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        // Bumped with each release. Android refuses to install a lower versionCode
+        // over an installed app, so the update pill can always land on top.
+        versionCode = 7
+        versionName = "1.7.0"
     }
 
     signingConfigs {

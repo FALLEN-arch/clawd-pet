@@ -67,6 +67,10 @@ class MainActivity : Activity() {
             mediaPlaybackRequiresUserGesture = false
             cacheMode = WebSettings.LOAD_DEFAULT
             textZoom = 100 // keep the layout stable regardless of the system font size
+            // The update check calls the GitHub API from this file:// page. Treat
+            // the bundled (never remote) local content as able to read web
+            // responses, so the request is not blocked as cross-origin.
+            allowUniversalAccessFromFileURLs = true
         }
         webView.isHorizontalScrollBarEnabled = false
         webView.isVerticalScrollBarEnabled = false
@@ -74,12 +78,9 @@ class MainActivity : Activity() {
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                // The only link in the game points at GitHub — open it in a browser.
-                val url = request.url
-                if (url.scheme == "http" || url.scheme == "https") {
-                    try {
-                        startActivity(Intent(Intent.ACTION_VIEW, url))
-                    } catch (_: Exception) {}
+                // The links in the game point at GitHub — open them in a browser.
+                if (request.url.scheme == "http" || request.url.scheme == "https") {
+                    openExternally(request.url.toString())
                     return true
                 }
                 return false
@@ -170,6 +171,21 @@ class MainActivity : Activity() {
 
     // ---- Photo saving -----------------------------------------------------------
 
+    /** Opens an http(s) link outside the WebView. Nothing else is accepted. */
+    private fun openExternally(raw: String) {
+        val uri = try {
+            Uri.parse(raw)
+        } catch (_: Exception) {
+            return
+        }
+        if (uri.scheme != "http" && uri.scheme != "https") return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+        } catch (_: Exception) {
+            // No browser installed: the click simply does nothing.
+        }
+    }
+
     private inner class NativeBridge {
         @JavascriptInterface
         fun savePhoto(dataUrl: String, filename: String) {
@@ -181,6 +197,14 @@ class MainActivity : Activity() {
                     Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+
+        // ---- Links ----------------------------------------------------------------
+
+        /** Called for the update pill: a WebView target=_blank is not guaranteed. */
+        @JavascriptInterface
+        fun openUrl(url: String) {
+            runOnUiThread { openExternally(url) }
         }
 
         // ---- Home-screen widget ---------------------------------------------------

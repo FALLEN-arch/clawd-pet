@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Fully offline. The only permission is VIBRATE for haptic feedback: it is
-         granted at install time with no prompt. Photos are saved through MediaStore,
-         which needs no storage permission on API 29+. -->
+    <!-- Nothing is uploaded. VIBRATE powers haptics; INTERNET is used only for the
+         once-a-day check whether GitHub has a newer APK (and to open the download
+         link in the browser). Both are granted at install time with no prompt.
+         Photos are saved through MediaStore, which needs no storage permission on
+         API 29+. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="Clawd"

@@ -22,6 +22,11 @@
 <div id="bubble" aria-live="polite"></div>
 <div id="hint"><b>stroke</b> to pet · <b>tap</b> to boop · <b>tap the rug</b> to call him<br><b>hold &amp; drag</b> to pick him up · <b>grab &amp; throw the ball</b> · <b>shake</b> him for chaos</div>
 
+<div id="updateBanner" hidden>
+  <a id="updateLink" target="_blank" rel="noopener">⬆ Update <span id="updateTag"></span></a>
+  <button id="updateDismiss" aria-label="Skip this update">✕</button>
+</div>
+
 <div class="controls">
   <button class="ib primary" id="treatBtn"><b aria-hidden="true">🍪</b><small>Treat</small></button>
   <button class="ib" id="danceBtn"><b aria-hidden="true">🎶</b><small>Dance</small></button>
@@ -137,6 +142,10 @@
   <div class="group">
     <h3>ABOUT</h3>
     <p class="note" id="about">An unofficial fan project, not affiliated with, sponsored by or endorsed by Anthropic. The Clawd character is the property of Anthropic, and “Claude” and “Clawd” are trademarks of Anthropic.</p>
+    <div class="srow">
+      <div class="slabel"><b>Version</b><small>Looks for a newer release once a day; everything else stays on your phone.</small></div>
+      <span class="badge" id="appVersion">—</span>
+    </div>
     <a class="link" id="sourceLink" href="https://github.com/FALLEN-arch/clawd-pet" target="_blank" rel="noopener">Source on GitHub</a>
   </div>
 </div>

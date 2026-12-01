@@ -17,8 +17,16 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # Baked into the bundle for the update check; a tag build must report
+      # exactly that tag. Set at job level because Gradle rebuilds the web
+      # bundle too.
+      CLAWD_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Full history so build.mjs can read the latest tag on branch builds.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v5
         with:

@@ -14,7 +14,7 @@ The game builds into one file, `dist/clawd.html`, with everything inlined. Open 
 
 ## Android app
 
-A native shell in `android/` wraps the same single-file game and ships it as an APK: fully offline, **zero permissions**, no ads, no tracking.
+A native shell in `android/` wraps the same single-file game and ships it as an APK: plays offline, no ads, no tracking. It asks for only two normal permissions — vibration for haptics, and internet for the once-a-day check whether a newer APK exists.
 
 **[Download the latest APK](https://github.com/FALLEN-arch/clawd-pet/releases/latest)** — Android 10 (API 29) or newer.
 
@@ -24,6 +24,7 @@ The shell handles what a browser tab would normally provide:
 - **Back button** closes the wardrobe, the settings sheet or the photo view, and only leaves the app when there is nothing left to close
 - **Save a photo** writes Polaroids straight into `Pictures/Clawd` through MediaStore, no storage permission needed
 - **Home-screen widget** shows his mood, level, days together and happiness, kept current by the game; tap it to open him
+- **Update prompt** asks GitHub Releases once a day; if a newer version is out, a small pill appears under the HUD that opens the APK download in your browser (Android still asks before installing). Skip it and it stays quiet for that version; everything is silent when offline
 - **The game itself is untouched** — same code, same save file, same day/night cycle
 
 Your progress is stored on the device, so the phone and the browser build do not share a save.
